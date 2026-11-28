@@ -62,3 +62,24 @@ select{
   background-position: right 0.9rem center;
   padding-right: 2.5rem;
 }
+
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-5deg); }
+}
+
+.group:hover .bell-ring,
+.group:focus-visible .bell-ring {
+  animation: bell-ring 0.6s ease-in-out;
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .bell-ring,
+  .group:focus-visible .bell-ring {
+    animation: none;
+  }
+}

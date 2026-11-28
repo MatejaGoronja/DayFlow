@@ -1,12 +1,14 @@
-export default function DashboardPage(){
-  return (
-    <div>
-      <h1 className="text-3xl font-extrabold tracking-tight">Today</h1>
-      <p className="mt-2 text-muted">Here is what is planned for your day.</p>
+import type { Metadata } from "next";
+import TodayView from "@/components/dashboard/today/TodayView";
 
-      <div className="mt-8 rounded-2xl border border-border bg-white p-6">
-        Dashboard content goes here.
-      </div>
+export const metadata: Metadata = {
+  title: "Today - DayFlow",
+};
+
+export default function DashboardPage() {
+  return (
+    <div className="mx-auto max-w-6xl">
+      <TodayView />
     </div>
   );
 }
