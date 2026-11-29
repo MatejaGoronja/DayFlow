@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useSettings } from "../settings/settingsStore";
 import { Check, Minus, Pencil, Plus, Search, Trash2, X, } from "lucide-react";
 import { field, formatPrice, type Entry, type Product, type ShopList } from "./shopping";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 
 type Props = {
     lists: ShopList[];
@@ -19,6 +22,7 @@ export default function ListsTab({
     activeId,
     setActiveId,
 }: Props) {
+    const { currency } = useSettings();
     const [creating, setCreating] = useState(false);
     const [newName, setNewName] = useState("");
     const [renaming, setRenaming] = useState(false);
@@ -173,7 +177,7 @@ export default function ListsTab({
                     className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
                         active?.id === l.id
                         ? "border-primary bg-primary-soft text-primary"
-                        : "border-border bg-white text-muted hover:bg-primary-hover/10 hover:text-primary"
+                        : "border-border bg-card text-muted hover:bg-primary-hover/10 hover:text-primary"
                     }`}
                     >
                         {l.name}
@@ -190,22 +194,18 @@ export default function ListsTab({
             </div>
 
             {creating && (
-                <form onSubmit={createList} className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-white p-4 sm:flex-row">
+                <form onSubmit={createList} className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-card p-4 sm:flex-row">
                     <input autoFocus type="text" value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setCreating(false)}
                     placeholder="List name (e.g. Trip to the mountains)" aria-label="List name" className={`${field} min-w-0 flex-1 placeholder:text-muted/60`}/>
                     <div className="flex gap-2">
-                        <button type="submit" className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover">
-                            Create
-                        </button>
-                        <button type="button" onClick={() => setCreating(false)} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-surface">
-                            Cancel
-                        </button>
+                        <Button type="submit">Create</Button>
+                        <Button variant="secondary" onClick={() => setCreating(false)}>Cancel</Button>
                     </div>
                 </form>
             )}
 
             {!active ? (
-                <div className="rounded-2xl border border-dashed border-border bg-white px-6 py-12 text-center text-muted">
+                <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-muted">
                     {lists.length === 0
                     ? "You have no lists yet. Create your first one."
                     : "Select a list above."}
@@ -245,14 +245,14 @@ export default function ListsTab({
                     </div>
 
                     {/* Progress bar and total cost */}
-                    <div className="rounded-2xl border border-border bg-white p-5">
+                    <Card>
                         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <span className="font-semibold">
                                 {checkedCount} of {entries.length} in cart
                             </span>
                             <div className="flex items-center gap-4">
                                 <span className="font-semibold">
-                                    Estimated total: {formatPrice(total)}
+                                    Estimated total: {formatPrice(total, currency)}
                                 </span>
                                 {checkedCount > 0 && (
                                     <button type="button" onClick={clearChecked} className="font-semibold text-muted transition-colors hover:text-primary">
@@ -265,7 +265,7 @@ export default function ListsTab({
                             <div className="h-full rounded-full bg-primary transition-all duration-500" 
                             style={{ width: `${percent}%` }}/>
                         </div>
-                    </div>
+                    </Card>
 
                     {/* Search and add */}
                     <div className="relative">
@@ -279,13 +279,13 @@ export default function ListsTab({
                         </form>
 
                         {trimmedQuery && (
-                            <ul className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-border bg-white shadow-lg">
+                            <ul className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg">
                                 {matches.map((p) => (
                                     <li key={p.id}>
                                         <button type="button" onClick={() => addProduct(p)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-primary-hover/10">
                                             <span className="font-semibold">{p.name}</span>
                                             <span className="flex items-center gap-3 text-muted">
-                                                {p.price !== null && formatPrice(p.price)}
+                                                {p.price !== null && formatPrice(p.price, currency)}
                                                 <Plus size={16} className="text-primary"/>
                                             </span>
                                         </button>
@@ -324,13 +324,13 @@ export default function ListsTab({
                     </div>
 
                     {entries.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-border bg-white px-6 py-12 text-center text-muted">
+                        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-muted">
                             This list is empty. Search above to add items.
                         </div>
                     ) : (
                         <ul className="space-y-2">
                             {[...unchecked, ...checked].map((entry) => (
-                                <li key={entry.id} className="group flex items-center gap-4 rounded-2xl border border-border bg-white px-4 py-3.5">
+                                <li key={entry.id} className="group flex items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3.5">
                                     <button type="button" onClick={() => toggle(entry.id)} aria-label={entry.checked ? `Uncheck ${entry.name}` : `Check ${entry.name}`}
                                         aria-pressed={entry.checked} className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                                             entry.checked
@@ -347,7 +347,7 @@ export default function ListsTab({
                                         </p>
                                         {entry.price !== null && (
                                             <p className="text-xs text-muted">
-                                                {formatPrice(entry.price)} each
+                                                {formatPrice(entry.price, currency)} each
                                             </p>
                                         )}
                                     </div>

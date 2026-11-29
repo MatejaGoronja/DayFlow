@@ -48,8 +48,6 @@ export type ReminderItem = {
   href: string;
 };
 
-export const USE_12H = true;
-
 export const noRepeat: Repeat = {
   freq: "none",
   interval: 1,
@@ -101,8 +99,8 @@ export function hhmm(date: Date) {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export function formatTime(time: string) {
-  if (!USE_12H) return time;
+export function formatTime(time: string, format: "12h" | "24h" = "12h") {
+  if (format === "24h") return time;
   const [h, m] = time.split(":").map(Number);
   return `${h % 12 || 12}:${pad(m)} ${h >= 12 ? "PM" : "AM"}`;
 }
@@ -136,8 +134,8 @@ export const eventRemindOptions: { value: Remind; label: string }[] = [
 
 export const taskRemindOptions: { value: Remind; label: string }[] = [
   { value: "none", label: "No reminder" },
-  { value: "at", label: `On the due date (${formatTime("09:00")})` },
-  { value: "1d", label: `1 day before (${formatTime("09:00")})` },
+  { value: "at", label: "On the due date (9:00)" },
+  { value: "1d", label: "1 day before (9:00)" },
 ];
 
 export function eventRemindLabel(value: Remind) {
@@ -204,6 +202,7 @@ type ComputeArgs = {
   today: string;
   dismissed: string[];
   snoozed: Record<string, number>;
+  timeFormat: "12h" | "24h";
 };
 
 export function computeReminders({
@@ -213,6 +212,7 @@ export function computeReminders({
   today,
   dismissed,
   snoozed,
+  timeFormat,
 }: ComputeArgs): ReminderItem[] {
   const out: ReminderItem[] = [];
   const tomorrow = addDays(today, 1);
@@ -235,7 +235,7 @@ export function computeReminders({
           source: "event",
           id: ev.id,
           title: ev.title,
-          detail: `${dayLabel(date, today)} · ${formatTime(ev.start)}`,
+          detail: `${dayLabel(date, today)} · ${formatTime(ev.start, timeFormat)}`,
           fireAt,
           href: "/dashboard/calendar",
         });

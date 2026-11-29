@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: #ffffff;
@@ -10,6 +11,20 @@
   --primary-hover: #4a4ac4;
   --primary-soft: #eeeefd;
   --accent: #14b8a6;
+  --card: #ffffff;
+}
+
+.dark {
+  --background: #0f0f1a;
+  --surface: #14141f;
+  --card: #1b1b2b;
+  --foreground: #ececf5;
+  --muted: #9a9ab0;
+  --border: #2a2a3d;
+  --primary: #7373e6;
+  --primary-hover: #8585ee;
+  --primary-soft: #26264a;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -23,6 +38,7 @@
   --color-primary-soft: var(--primary-soft);
   --color-accent: var(--accent);
   --font-sans: var(--font-jakarta);
+  --color-card: var(--card);
 }
 
 html{

@@ -19,10 +19,9 @@ export type ShopList = {
     entries: Entry[];
 };
 
-export const CURRENCY = "€";
-
-export function formatPrice(value: number) {
-    return `${CURRENCY}${value.toFixed(2)}`;
+export function formatPrice(value: number, currency: string) {
+  const amount = value.toFixed(2);
+  return currency === "RSD" ? `${amount} RSD` : `${currency}${amount}`;
 }
 
-export const field = "rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+export const field = "rounded-lg border border-border bg-card px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";

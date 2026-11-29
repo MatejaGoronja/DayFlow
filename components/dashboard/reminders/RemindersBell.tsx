@@ -58,7 +58,7 @@ export default function RemindersBell() {
         onClick={() => (panelOpen ? closePanel() : openPanel())}
         aria-label={count > 0 ? `Reminders, ${count} active` : "Reminders"}
         aria-expanded={panelOpen}
-        className={`group relative flex h-10 w-10 items-center justify-center rounded-xl border bg-white shadow-sm hover:border-primary hover:text-primary ${
+        className={`group relative flex h-10 w-10 items-center justify-center rounded-xl border bg-card shadow-sm hover:border-primary hover:text-primary ${
           panelOpen ? "border-primary text-primary" : "border-border text-muted"
         }`}
       >
@@ -80,7 +80,7 @@ export default function RemindersBell() {
           <div
             role="dialog"
             aria-label="Reminders"
-            className="fixed inset-x-4 top-20 z-50 max-h-[calc(100vh-7rem)] overflow-hidden rounded-2xl border border-border bg-white text-foreground shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:max-h-none sm:w-96"
+            className="fixed inset-x-4 top-20 z-50 max-h-[calc(100vh-7rem)] overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:max-h-none sm:w-96"
           >
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <h2 className="text-sm font-bold">Reminders</h2>

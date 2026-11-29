@@ -14,11 +14,11 @@ export type NoteInput = Pick<Note, "title" | "body" | "color">;
 export const colorOrder: NoteColor[] = ["white", "indigo", "teal", "amber", "rose"];
 
 export const colors: Record<NoteColor, { label: string; card: string; dot: string }> = {
-  white: { label: "White", card: "border-border bg-white", dot: "bg-white border border-border" },
+  white: { label: "White", card: "border-border bg-card", dot: "bg-card border border-border" },
   indigo: { label: "Indigo", card: "border-primary/20 bg-primary-soft", dot: "bg-primary" },
   teal: { label: "Teal", card: "border-accent/20 bg-accent/10", dot: "bg-accent" },
-  amber: { label: "Amber", card: "border-amber-200 bg-amber-50", dot: "bg-amber-400" },
-  rose: { label: "Rose", card: "border-rose-200 bg-rose-50", dot: "bg-rose-400" },
+  amber: { label: "Amber", card: "border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/15", dot: "bg-amber-400" },
+  rose: { label: "Rose", card: "border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/15", dot: "bg-rose-400" },
 };
 
 export const initialNotes: Note[] = [

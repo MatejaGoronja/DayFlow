@@ -51,7 +51,7 @@ export default function NotesGrid() {
           <button
             type="button"
             onClick={() => setOpenId(null)}
-            className="flex items-center gap-2 rounded-lg border border-border bg-white px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:border-primary hover:text-primary"
+            className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-muted transition-colors hover:border-primary hover:text-primary"
           >
             <ArrowLeft size={16} />
             All notes
@@ -145,7 +145,7 @@ export default function NotesGrid() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ${notes.length} notes...`}
             aria-label="Search notes"
-            className="w-full rounded-lg border border-border bg-white py-3 pl-11 pr-4 text-sm outline-none placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="w-full rounded-lg border border-border bg-card py-3 pl-11 pr-4 text-sm outline-none placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <button
@@ -159,7 +159,7 @@ export default function NotesGrid() {
       </div>
 
       {visible.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-white px-6 py-12 text-center text-muted">
+        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-muted">
           {notes.length === 0 ? "No notes yet. Create your first one." : "No notes match your search."}
         </div>
       ) : (

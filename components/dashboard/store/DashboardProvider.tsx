@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -19,6 +20,8 @@ import {
   type Task,
   type TaskInput,
 } from "./dashboard";
+import { useSettings } from "../settings/settingsStore";
+import { useRouter } from "next/navigation";
 
 let cachedNow = 0;
 
@@ -103,11 +106,14 @@ export function useDashboard() {
 
 export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const now = useSyncExternalStore(subscribe, getNow, getServerNow);
+  const { timeFormat, notifications } = useSettings();
+  const router = useRouter();
   const [data, setData] = useState<Data | null>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [snoozed, setSnoozed] = useState<Record<string, number>>({});
   const [seen, setSeen] = useState<string[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [notified, setNotified] = useState<string[]>([]);
 
   const ready = now !== 0;
   const today = ready ? dateOf(new Date(now)) : "";
@@ -118,9 +124,31 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const tasks = data?.tasks ?? [];
 
   const reminders = ready
-    ? computeReminders({ events, tasks, now, today, dismissed, snoozed })
+    ? computeReminders({ events, tasks, now, today, dismissed, snoozed, timeFormat })
     : [];
   const fresh = reminders.filter((r) => !seen.includes(r.key));
+
+  useEffect(() => {
+    if(!notifications) return;
+    if(typeof Notification === "undefined") return;
+    if(Notification.permission !== "granted") return;
+
+    const pending = reminders.filter((r) => !notified.includes(r.key));
+    if(pending.length === 0) return;
+
+    pending.forEach((r) => {
+      const n = new Notification(r.title, {
+        body: `${r.source === "event" ? "Calendar" : "To-do"} · ${r.detail}`,
+      });
+      n.onclick = () => {
+        window.focus();
+        router.push(r.href);
+        n.close();
+      };
+    });
+
+    setNotified((current) => [...current, ...pending.map((r) => r.key)]);
+  }, [reminders, notifications, notified]);
 
   function addEvent(date: string, input: EventInput) {
     setData((c) =>

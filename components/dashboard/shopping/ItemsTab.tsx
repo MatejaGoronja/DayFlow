@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSettings } from "../settings/settingsStore";
 import { Check, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { field, formatPrice, type Product } from "./shopping";
 
@@ -24,6 +25,7 @@ type RowProps = {
 
 function ProductRow({ product, onSave, onDelete }: RowProps) {
     const [editing, setEditing] = useState(false);
+    const { currency } = useSettings();
     const [name, setName] = useState(product.name);
     const [price, setPrice] = useState(product.price === null ? "" : String(product.price));
     const [error, setError] = useState("");
@@ -41,7 +43,7 @@ function ProductRow({ product, onSave, onDelete }: RowProps) {
 
     if(editing) {
         return (
-            <li className="rounded-2xl border border-primary/40 bg-white p-3">
+            <li className="rounded-2xl border border-primary/40 bg-card p-3">
                 <form onSubmit={save} className="flex flex-col gap-2 sm:flex-row">
                     <input autoFocus type="text" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} aria-label="Item name" className={`${field} min-w-0 flex-1`} />
                     <input type="text" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Price" aria-label="Price" className={`${field} sm:w-28`} />
@@ -60,12 +62,12 @@ function ProductRow({ product, onSave, onDelete }: RowProps) {
     }
 
     return(
-        <li className="group flex items-center gap-4 rounded-2xl border border-border bg-white px-4 py-3.5">
+        <li className="group flex items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3.5">
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                 {product.name}
             </span>
             <span className="text-sm text-muted">
-                {product.price === null ? "No price" : formatPrice(product.price)}
+                {product.price === null ? "No price" : formatPrice(product.price, currency)}
             </span>
             <div className="flex items-center transition-all lg:opacity-0 lg:focus-within:opacity-100 lg:group-hover:opacity-100">
                 <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${product.name}`} className="rounded-lg p-1.5 text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary">
@@ -115,7 +117,7 @@ export default function ItemsTab({products, setProducts} : Props) {
 
     return (
         <div className="mt-6 space-y-6">
-            <form onSubmit={addProduct} className="rounded-2xl border border-border bg-white p-4">
+            <form onSubmit={addProduct} className="rounded-2xl border border-border bg-card p-4">
                 <div className="flex flex-col gap-3 sm:flex-row">
                     <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Item name (e.g. Milk)" aria-label="Item name" className={`${field} min-w-0 flex-1 placeholder:text-muted/60`} />
                     <div className="flex gap-3">
@@ -135,7 +137,7 @@ export default function ItemsTab({products, setProducts} : Props) {
             </div>
 
             {visible.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border bg-white px-6 py-12 text-center text-muted">
+                <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-muted">
                     {products.length === 0
                     ? "Your catalog is empty. Add your first item above."
                     : "No items match your search."}

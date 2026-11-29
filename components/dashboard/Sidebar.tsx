@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import RemindersBell from "@/components/dashboard/reminders/RemindersBell";
+import { getInitials, useSettings } from "@/components/dashboard/settings/settingsStore";
 
 const groups = [
   {
@@ -39,15 +40,6 @@ const groups = [
     ],
   },
 ];
-
-const user = { name: "Mateja Goronja", email: "mateja@gmail.com" };
-
-const initials = user.name
-  .split(" ")
-  .map((part) => part[0])
-  .join("")
-  .slice(0, 2)
-  .toUpperCase();
 
 const fade = "overflow-hidden whitespace-nowrap transition-all duration-300";
 
@@ -130,6 +122,8 @@ function NavItem({
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { name, email } = useSettings();
+  const initials = getInitials(name);
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -140,7 +134,7 @@ export default function Sidebar() {
 
   return (
     <>
-      <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-white px-6 lg:hidden">
+      <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card px-6 lg:hidden">
         <Logo />
         <div className="flex items-center gap-2">
           <button
@@ -158,16 +152,16 @@ export default function Sidebar() {
       {open && (
         <div
           onClick={close}
-          className="fixed inset-0 z-30 bg-foreground/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 p-3 transition-[transform,width] duration-300 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 lg:p-4 ${
+        className={`fixed inset-y-0 left-0 z-40 w-full p-3 transition-[transform,width] duration-300 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 lg:p-4 ${
           collapsed ? "lg:w-24" : "lg:w-72"
         } ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
-        <div className="flex h-full flex-col rounded-2xl border border-border bg-white shadow-lg">
+        <div className="flex h-full flex-col rounded-2xl border border-border bg-card shadow-lg">
           <div
             className={`flex items-center justify-between overflow-hidden px-5 pt-6 ${
               collapsed ? "lg:flex-col lg:gap-4 lg:px-0" : ""
@@ -283,9 +277,9 @@ export default function Sidebar() {
                 }`}
               >
                 <p className="truncate text-sm font-bold leading-tight">
-                  {user.name}
+                  {name}
                 </p>
-                <p className="truncate text-xs text-muted">{user.email}</p>
+                <p className="truncate text-xs text-muted">{email}</p>
               </div>
             </div>
           </div>

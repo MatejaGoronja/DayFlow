@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Button from "@/components/ui/Button";
 
 type Mode = "login" | "signup";
 type Errors = Partial<
@@ -237,12 +238,9 @@ export default function AuthForm({
               </div>
             )}
 
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-primary px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-primary-hover"
-            >
+            <Button type="submit" size="lg" fullWidth>
               {text.button}
-            </button>
+            </Button>
           </form>
 
           <p className="mt-6 text-center text-sm text-muted">

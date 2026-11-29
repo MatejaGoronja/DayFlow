@@ -104,7 +104,7 @@ export default function Pomodoro() {
             className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
               presetIndex === i
                 ? "border-primary bg-primary text-white"
-                : "border-border bg-white text-muted hover:bg-primary-hover/10 hover:text-primary"
+                : "border-border bg-card text-muted hover:bg-primary-hover/10 hover:text-primary"
             }`}
           >
             {p.label}

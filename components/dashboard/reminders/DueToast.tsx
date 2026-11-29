@@ -15,7 +15,7 @@ export default function DueToast() {
   return (
     <div
       role="alert"
-      className="fixed bottom-4 right-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-primary p-4 text-white shadow-xl"
+      className="fixed inset-x-6 bottom-4 z-30 rounded-2xl bg-primary p-4 text-white shadow-xl sm:inset-x-auto sm:right-6 sm:w-full sm:max-w-sm"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20">
@@ -32,7 +32,7 @@ export default function DueToast() {
           <button
             type="button"
             onClick={openPanel}
-            className="mt-3 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft"
+            className="mt-3 rounded-lg bg-card px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft"
           >
             View
           </button>

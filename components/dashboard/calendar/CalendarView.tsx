@@ -3,15 +3,15 @@
 import { useState } from "react";
 import { Bell, ChevronLeft, ChevronRight, Clock, Pencil, Plus, Repeat as RepeatIcon, Trash2 } from "lucide-react";
 import { useDashboard } from "../store/DashboardProvider";
+import { useSettings } from "../settings/settingsStore";
 import { describeRepeat, eventRemindLabel, eventRemindOptions, formatLong, formatTime, freqUnit, occursOn, parseKey, toKey, type CalEvent, type Category, type EndType, type EventInput, type Freq, type Remind, type Repeat } from "../store/dashboard";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 const categories: Record<Category, {label: string; dot: string; chip: string}> = {
     work: {label: "Work", dot: "bg-primary", chip: "bg-primary-soft text-primary"},
     personal: {label: "Personal", dot: "bg-accent", chip: "bg-accent/10 text-accent"},
     study: {label: "Study", dot: "bg-amber-400", chip: "bg-amber-50 text-amber-600"},
 };
-
-const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 {/* Event form */}
 type EventFormProps = {
@@ -22,11 +22,12 @@ type EventFormProps = {
 };
 
 function EventForm({ date, initial, onSubmit, onCancel}: EventFormProps){
+    const { defaultRemind } = useSettings();
     const [title, setTitle] = useState(initial?.title ?? "");
     const [start, setStart] = useState(initial?.start ?? "09:00");
     const [end, setEnd] = useState(initial?.end ?? "10:00");
     const [category, setCategory] = useState<Category>(initial?.category ?? "work");
-    const [remind, setRemind] = useState<Remind>(initial?.remind ?? "none");
+    const [remind, setRemind] = useState<Remind>(initial?.remind ?? (defaultRemind as Remind));
     
     const [freq, setFreq] = useState<Freq>(initial?.repeat.freq ?? "none");
     const [interval, setIntervalValue] = useState(String(initial?.repeat.interval ?? 1));
@@ -57,10 +58,10 @@ function EventForm({ date, initial, onSubmit, onCancel}: EventFormProps){
         onSubmit({title: trimmed, start, end, category, repeat, remind});
     }
 
-    const field = "w-full rounded-lg border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+    const field = "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border border-primary/40 bg-white p-3.5 shadow-sm">
+        <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border border-primary/40 bg-card p-3.5 shadow-sm">
             <input
                 autoFocus
                 type="text"
@@ -176,10 +177,16 @@ function EventForm({ date, initial, onSubmit, onCancel}: EventFormProps){
 
 export default function CalendarView() {
     const { ready, today, events, addEvent, updateEvent, deleteEvent } = useDashboard();
+    const { weekStart, timeFormat } = useSettings();
     const [viewState, setViewState] = useState<{ y:number, m:number } | null>(null);
     const [selectedState, setSelectedState] = useState<string | null>(null);
     const [adding, setAdding] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
+
+    const dayNames = weekStart === "sun"
+        ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
     if(!ready){
         return <div className="mt-8 h-96 animate-pulse rounded-2xl bg-white/60"/>;
@@ -192,7 +199,7 @@ export default function CalendarView() {
     const eventsOn = (key: string) =>
         events.filter((e) => occursOn(e, key)).sort((a,b) => a.start.localeCompare(b.start));
 
-    const offset = (new Date(view.y, view.m, 1).getDay() + 6) % 7;
+    const offset = (new Date(view.y, view.m, 1).getDay() + (weekStart === "sun" ? 0 : 6)) % 7;
     const cells = Array.from({ length: 42}, (_, i) => {
         const d = new Date(view.y, view.m, i -offset + 1);
         return {
@@ -245,16 +252,16 @@ export default function CalendarView() {
         setEditingId(null);
     }
 
-    const navButton = "rounded-lg border border-border bg-white p-2 text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary";
+    const navButton = "rounded-lg border border-border bg-card p-2 text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary";
 
     return (
         <div className="mt-8 grid gap-6 xl:grid-cols-[1fr_340px] xl:items-start">
             {/* Month grid */}
-            <section aria-label="Month view" className="rounded-2xl border border-border bg-white p-4 sm:p-5">
+            <section aria-label="Month view" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-bold">{monthLabel}</h2>
                     <div className="flex items-center gap-2">
-                        <button type="button" onClick={goToToday} className="rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary">
+                        <button type="button" onClick={goToToday} className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary">
                             Today
                         </button>
                         <button type="button" onClick={() => shiftMonth(-1)} aria-label="Previous month" className={navButton}>
@@ -267,7 +274,7 @@ export default function CalendarView() {
                 </div>
 
                 <div className="mt-5 grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wider text-muted">
-                    {weekdays.map((day) => (
+                    {dayNames.map((day) => (
                         <div key={day} className="py-2">
                             {day}
                         </div>
@@ -342,7 +349,7 @@ export default function CalendarView() {
                 </div>
             </section>
 
-            <aside aria-label="Selected day" className="rounded-2xl border border-border bg-white p-5 xl:sticky xl:top-6">
+            <aside aria-label="Selected day" className="rounded-2xl border border-border bg-card p-5 xl:sticky xl:top-6">
                 <div className="flex items-start justify-between gap-3">
                     <div>
                         <h2 className="text-lg font-bold">{selectedLabel}</h2>
@@ -375,7 +382,7 @@ export default function CalendarView() {
                                 <p className="text-sm font-semibold">{ev.title}</p>
                                 <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
                                     <Clock size={13}/>
-                                    {formatTime(ev.start)} - {formatTime(ev.end)}
+                                    {formatTime(ev.start, timeFormat)} - {formatTime(ev.end, timeFormat)}
                                 </p>
                                 {ev.repeat.freq !== "none" && (
                                     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
@@ -397,7 +404,7 @@ export default function CalendarView() {
                                 }} aria-label={`Edit ${ev.title}`} className="rounded-md p-1.5 text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary">
                                     <Pencil size={16}/>
                                 </button>
-                                <button type="button" onClick={() => deleteEvent(ev.id)}
+                                <button type="button" onClick={() => setDeletingId(ev.id)}
                                  aria-label={`Delete ${ev.title}`} className="rounded-md p-1.5 text-muted transition-colors hover:bg-red-50 hover:text-red-500">
                                     <Trash2 size={16}/>
                                 </button>
@@ -419,6 +426,13 @@ export default function CalendarView() {
                     </div>
                 )}
             </aside>
+
+            <ConfirmDialog open={deletingId !== null} title="Delete this event?" description="This cannot be undone." onConfirm={() => {
+                if(deletingId) deleteEvent(deletingId);
+                setDeletingId(null);
+                }}
+                onCancel={() => setDeletingId(null)}
+            />
         </div>
     );
 }

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useDashboard } from "../store/DashboardProvider";
 import { dayNumber, parseKey, taskRemindOptions, toKey, type Priority, type Remind, type Status, type Task, type TaskInput } from "../store/dashboard";
+import { useSettings } from "../settings/settingsStore";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 type ColumnDef = {status: Status; title: string; short: string; dot: string};
 
@@ -68,7 +70,8 @@ function compareTasks(a: Task, b: Task) {
 }
 
 {/* Date picker */}
-const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
+const weekdaysMon = ["M", "T", "W", "T", "F", "S", "S"];
+const weekdaysSun = ["S", "M", "T", "W", "T", "F", "S"];
 
 type DatePickerProps = {
   value: string;
@@ -78,10 +81,12 @@ type DatePickerProps = {
 
 function DatePicker({value, today, onChange}: DatePickerProps) {
   const [open, setOpen] = useState(false);
+  const { weekStart } = useSettings();
+  const weekdays = weekStart === "sun" ? weekdaysSun : weekdaysMon;
   const base = parseKey(value || today || "2026-01-01");
   const [view, setView] = useState({y: base.y, m: base.m});
   
-  const offset = (new Date(view.y, view.m, 1).getDay() + 6) % 7;
+  const offset = (new Date(view.y, view.m, 1).getDay() + (weekStart === "sun" ? 0 : 6)) % 7;
   const cells = Array.from({ length: 42 }, (_, i) => {
     const d = new Date(view.y, view.m, i - offset + 1);
     return {
@@ -110,7 +115,7 @@ function DatePicker({value, today, onChange}: DatePickerProps) {
 
   return (
     <div>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`flex w-full items-center gap-2 rounded-lg border bg-white px-3 py-2 text-left text-xs outline-none transition-colors ${
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={`flex w-full items-center gap-2 rounded-lg border bg-card px-3 py-2 text-left text-xs outline-none transition-colors ${
         open ? "border-primary ring-2 ring-primary/20" : "border-border"
       }`}>
         <CalendarDays size={14} className="shrink-0 text-muted"/>
@@ -120,7 +125,7 @@ function DatePicker({value, today, onChange}: DatePickerProps) {
       </button>
 
       {open && (
-        <div className="mt-2 rounded-xl border border-border bg-white p-3">
+        <div className="mt-2 rounded-xl border border-border bg-card p-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-bold">{monthLabel}</span>
             <div className="flex">
@@ -205,7 +210,7 @@ function TaskForm({ initial, today, onSubmit, onCancel }: TaskFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2.5 rounded-xl border border-primary/40 bg-white p-3 shadow-sm">
+    <form onSubmit={handleSubmit} className="space-y-2.5 rounded-xl border border-primary/40 bg-card p-3 shadow-sm">
       <input autoFocus type="text" value={title} onChange={(e) => {
         setTitle(e.target.value);
         if(error) setError("");
@@ -220,7 +225,7 @@ function TaskForm({ initial, today, onSubmit, onCancel }: TaskFormProps) {
       {error && <p className="text-sm text-red-500">{error}</p>}
 
       <select value={priority} onChange={(e) => setPriority(e.target.value as Priority)} aria-label="Priority" 
-        className="w-full rounded-lg border border-border bg-white px-3 py-2 text-xs outline-none focus:border-primary">
+        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs outline-none focus:border-primary">
           <option value="low">Low priority</option>
           <option value="medium">Medium priority</option>
           <option value="high">High priority</option>
@@ -229,7 +234,7 @@ function TaskForm({ initial, today, onSubmit, onCancel }: TaskFormProps) {
       <DatePicker value={due} today={today} onChange={handleDueChange}/>
 
       <select value={remind} onChange={(e) => setRemind(e.target.value as Remind)} disabled={!due} aria-label="Remind me"
-        className="w-full rounded-lg border border-border bg-white px-3 py-2 text-xs outline-none focus:border-primary disabled:opacity-50">
+        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs outline-none focus:border-primary disabled:opacity-50">
           {taskRemindOptions.map((o) => (
             <option key={o.value} value={o.value}>
               {o.value === "none" && !due ? "Reminder (set a due date first)" : o.label}
@@ -284,7 +289,7 @@ function TaskCard({
       onDragStart(task.id);
     }}
     onDragEnd={onDragEnd}
-    className={`group cursor-grab rounded-xl border border-l-4 bg-white p-3.5 shadow-sm transition-opacity active:cursor-grabbing ${
+    className={`group cursor-grab rounded-xl border border-l-4 bg-card p-3.5 shadow-sm transition-opacity active:cursor-grabbing ${
       due?.overdue ? "border-red-200" : "border-border"
     } ${priorityBorder[task.priority]} ${dragging ? "opacity-40" : ""}`}>
       <p className={`text-sm font-semibold ${done ? "text-muted line-through" : ""}`}>
@@ -398,7 +403,7 @@ function Column({
     }}
     className={`flex-col rounded-2xl border p-3 transition-colors ${
       visible ? "flex" : "hidden xl:flex"
-    } ${isOver ? "border-primary bg-primary-soft" : "border-border bg-white/60"}`}
+    } ${isOver ? "border-primary bg-primary-soft" : "border-border bg-card/60"}`}
     >
       <div className="flex items-center justify-between px-1 pb-3">
         <div className="flex items-center gap-2">
@@ -465,6 +470,7 @@ export default function KanbanBoard() {
   const [overColumn, setOverColumn] = useState<Status | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [tab, setTab] = useState<Status>("todo");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   if(!ready){
     return <div className="mt-8 h-96 animate-pulse rounded-2xl bg-white/60"/>;
@@ -506,10 +512,10 @@ export default function KanbanBoard() {
                 ? "border-primary bg-primary-soft text-primary"
                 : active
                   ? "border-primary bg-primary text-white"
-                  : "border-border bg-white text-muted hover:bg-primary-hover/10 hover:text-primary"
+                  : "border-border bg-card text-muted hover:bg-primary-hover/10 hover:text-primary"
             }`}
             >
-              <span className={`h-2 w-2 shrink-0 rounded-full ${active ? "bg-white" :column.dot}`}/>
+              <span className={`h-2 w-2 shrink-0 rounded-full ${active ? "bg-card" :column.dot}`}/>
               <span className="sm:hidden">{column.short}</span>
               <span className="hidden sm:inline">{column.title}</span>
               <span className="opacity-70">{count}</span>
@@ -542,11 +548,17 @@ export default function KanbanBoard() {
             onEdit={setEditingId}
             onCancelEdit={() => setEditingId(null)}
             onUpdate={handleUpdate}
-            onDelete={deleteTask}
+            onDelete={setDeletingId}
             onAdd={addTask}
           />
         ))}
       </div>
+      <ConfirmDialog open={deletingId !== null} title="Delete this task?" description="This cannot be undone." onConfirm={() => {
+          if(deletingId) deleteTask(deletingId);
+          setDeletingId(null);
+        }}
+        onCancel={() => setDeletingId(null)}
+      />
     </div>
   );
 }
