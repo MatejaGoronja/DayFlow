@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 export type TimeFormat = "12h" | "24h";
 export type WeekStart = "mon" | "sun";
@@ -71,4 +71,19 @@ export function getInitials(name: string) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+}
+
+export type Account = { id: string; name: string; email: string; role: string };
+
+export function useAccount() {
+  const [account, setAccount] = useState<Account | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setAccount(data?.user ?? null))
+      .catch(() => setAccount(null));
+  }, []);
+
+  return account;
 }

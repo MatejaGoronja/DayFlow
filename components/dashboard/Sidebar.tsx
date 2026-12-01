@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
   ListChecks,
@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import RemindersBell from "@/components/dashboard/reminders/RemindersBell";
-import { getInitials, useSettings } from "@/components/dashboard/settings/settingsStore";
+import { getInitials, useAccount } from "@/components/dashboard/settings/settingsStore";
 
 const groups = [
   {
@@ -122,7 +122,10 @@ function NavItem({
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { name, email } = useSettings();
+  const router = useRouter();
+  const account = useAccount();
+  const name = account?.name ?? "";
+  const email = account?.email ?? "";
   const initials = getInitials(name);
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -131,6 +134,12 @@ export default function Sidebar() {
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
 
   const close = () => setOpen(false);
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <>
@@ -249,14 +258,12 @@ export default function Sidebar() {
                 />
               </li>
               <li>
-                <NavItem
-                  href="/"
-                  label="Log out"
-                  icon={LogOut}
-                  active={false}
-                  collapsed={collapsed}
-                  onClick={close}
-                />
+                <button type="button" onClick={logout}
+                className="group relative flex w-full items-center rounded-lg px-3.5 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary"
+                >
+                  <LogOut size={20} className="shrink-0" />
+                  <span className={`${fade} ml-3 max-w-40 ${collapsed ? "lg:ml-0 lg:max-w-0 lg:opacity-0" : ""}`}>Log out</span>
+                </button>
               </li>
             </ul>
 

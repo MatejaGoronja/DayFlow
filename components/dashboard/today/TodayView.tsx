@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useSettings } from "@/components/dashboard/settings/settingsStore";
+import { useAccount, useSettings } from "@/components/dashboard/settings/settingsStore";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -198,7 +198,8 @@ function QuickAdd({ today }: { today: string }) {
 export default function TodayView() {
   const { ready, today, events, tasks, moveTask } = useDashboard();
 
-  const { name, timeFormat } = useSettings();
+  const { timeFormat } = useSettings();
+  const name = useAccount()?.name ?? "";
   const firstName = name.trim().split(" ")[0];
 
   if (!ready) {

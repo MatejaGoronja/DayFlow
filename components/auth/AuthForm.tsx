@@ -47,13 +47,16 @@ export default function AuthForm({
 }) {
   const [errors, setErrors] = useState<Errors>({});
   const [showPassword, setShowPassword] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
   const text = copy[mode];
   const isSignup = mode === "signup";
   const router = useRouter();
 
   const id = (field: string) => `${mode}-${field}`;
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const formElement = e.currentTarget;
     const form = new FormData(e.currentTarget);
     const name = String(form.get("name") ?? "").trim();
     const email = String(form.get("email") ?? "").trim();
@@ -62,28 +65,47 @@ export default function AuthForm({
 
     const newErrors: Errors = {};
 
-    if (isSignup && name.length < 2) {
+    if(isSignup && name.length < 2) {
       newErrors.name = "Please enter your name.";
     }
-    if (!emailPattern.test(email)) {
+    if(!emailPattern.test(email)){
       newErrors.email = "Please enter a valid email address.";
     }
-    if (isSignup) {
-      if (password.length < 8) {
+    if(isSignup) {
+      if(password.length < 8) {
         newErrors.password = "Password must be at least 8 characters.";
       }
-      if (confirm !== password) {
+      if(confirm !== password) {
         newErrors.confirm = "Passwords do not match.";
       }
-    } else if (password.length === 0) {
+    } else if(password.length === 0){
       newErrors.password = "Please enter your password.";
     }
 
     setErrors(newErrors);
+    setServerError("");
     if (Object.keys(newErrors).length > 0) return;
 
-    //Backend
-    router.push(isSignup ? "/login" : "/dashboard");
+    setLoading(true);
+    try{
+      const res = await fetch(`/api/auth/${isSignup ? "register" : "login"}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      });
+      const data = await res.json();
+      if(!res.ok) {
+        setServerError(data.error ?? "Something went wrong.");
+        return;
+      }
+      formElement.reset();
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setServerError("Could not reach the server.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -238,8 +260,9 @@ export default function AuthForm({
               </div>
             )}
 
-            <Button type="submit" size="lg" fullWidth>
-              {text.button}
+            {serverError && <p className="text-sm text-red-500">{serverError}</p>}
+            <Button type="submit" size="lg" fullWidth disabled={loading}>
+              {loading ? "Please wait..." : text.button}
             </Button>
           </form>
 
