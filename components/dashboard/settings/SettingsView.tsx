@@ -412,7 +412,7 @@ export default function SettingsView() {
           This cannot be undone.
         </p>
 
-        <button type="button" onClick={() => setConfirmDelete(true)} className="mt-4 flex items-center gap-2 rounded-lg border border-red-300 bg-card px-4 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50">
+        <button type="button" onClick={() => setConfirmDelete(true)} className="mt-4 flex items-center gap-2 rounded-lg border border-red-300 bg-card px-4 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-500/15">
           <Trash2 size={16} />
           Delete account
         </button>

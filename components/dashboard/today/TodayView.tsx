@@ -35,14 +35,14 @@ const gradient = "bg-linear-to-br from-primary via-[#6e6ee0] to-[#8c8cf0]";
 
 const eventStyle: Record<Category, string> = {
   work: "border-l-primary bg-primary-soft text-primary",
-  personal: "border-l-accent bg-accent/10 text-accent",
-  study: "border-l-amber-400 bg-amber-50 text-amber-700",
+  personal: "border-l-accent bg-accent/10 text-accent dark:bg-accent/20",
+  study: "border-l-amber-400 bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
 };
 
 const priorityBadge: Record<Priority, string> = {
-  high: "bg-red-50 text-red-600",
-  medium: "bg-amber-50 text-amber-600",
-  low: "bg-accent/10 text-accent",
+  high: "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400",
+  medium: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
+  low: "bg-accent/10 text-accent dark:bg-accent/20",
 };
 
 const priorityRank: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
@@ -202,7 +202,7 @@ export default function TodayView() {
   const firstName = name.trim().split(" ")[0];
 
   if (!ready) {
-    return <div className="h-96 animate-pulse rounded-2xl bg-white/60" />;
+    return <div className="h-96 animate-pulse rounded-2xl bg-card/60" />;
   }
 
   const now = new Date();
@@ -584,9 +584,7 @@ export default function TodayView() {
                       >
                         <span
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                            u.kind === "event"
-                              ? "bg-primary-soft text-primary"
-                              : "bg-accent/10 text-accent"
+                            u.kind === "event" ? "bg-primary-soft text-primary" : "bg-accent/10 text-accent dark:bg-accent/20"
                           }`}
                         >
                           {u.kind === "event" ? (

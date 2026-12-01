@@ -22,9 +22,9 @@ const priorityBorder: Record<Priority, string> = {
 };
 
 const priorityBadge: Record<Priority, string> = {
-  high: "bg-red-50 text-red-600",
-  medium: "bg-amber-50 text-amber-600",
-  low: "bg-accent/10 text-accent",
+  high: "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400",
+  medium: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",
+  low: "bg-accent/10 text-accent dark:bg-accent/20",
 };
 
 const priorityRank: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
@@ -47,14 +47,14 @@ function dueInfo(task: Task, today: string): DueInfo {
   if(diff < 0) {
     return {
       label: `Overdue · ${formatDate(task.due)}`,
-      chip: "bg-red-100 font-bold text-red-600",
+      chip: "bg-red-100 font-bold text-red-600 dark:bg-red-500/20 dark:text-red-400",
       overdue: true,
     };
   }
 
   if(diff <= 2){
     const label = diff === 0 ? "Due today" : diff === 1 ? "Due tomorrow" : "Due in 2 days";
-    return { label, chip: "bg-orange-50 font-semibold text-orange-600", overdue: false};
+    return { label, chip: "bg-orange-50 font-semibold text-orange-600 dark:bg-orange-500/15 dark:text-orange-400", overdue: false};
   }
   return null;
 }
@@ -290,7 +290,7 @@ function TaskCard({
     }}
     onDragEnd={onDragEnd}
     className={`group cursor-grab rounded-xl border border-l-4 bg-card p-3.5 shadow-sm transition-opacity active:cursor-grabbing ${
-      due?.overdue ? "border-red-200" : "border-border"
+      due?.overdue ? "border-red-200 dark:border-red-500/30" : "border-border"
     } ${priorityBorder[task.priority]} ${dragging ? "opacity-40" : ""}`}>
       <p className={`text-sm font-semibold ${done ? "text-muted line-through" : ""}`}>
         {task.title}
@@ -335,7 +335,7 @@ function TaskCard({
           <button type="button" onClick={() => onEdit(task.id)} aria-label={`Edit ${task.title}`} className="rounded-md p-1.5 text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary">
             <Pencil size={16}/>
           </button>
-          <button type="button" onClick={() => onDelete(task.id)} aria-label={`Delete ${task.title}`} className="rounded-md p-1.5 text-muted transition-colors hover:bg-red-50 hover:text-red-500">
+          <button type="button" onClick={() => onDelete(task.id)} aria-label={`Delete ${task.title}`} className="rounded-md p-1.5 text-muted transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15">
             <Trash2 size={16}/>
           </button>
         </div>
@@ -473,7 +473,7 @@ export default function KanbanBoard() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   if(!ready){
-    return <div className="mt-8 h-96 animate-pulse rounded-2xl bg-white/60"/>;
+    return <div className="mt-8 h-96 animate-pulse rounded-2xl bg-card/60"/>;
   }
 
   function handleUpdate(id: string, input: TaskInput) {

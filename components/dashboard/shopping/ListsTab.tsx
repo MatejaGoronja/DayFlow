@@ -236,7 +236,7 @@ export default function ListsTab({
                                     <Pencil size={18}/>
                                 </button>
                                 <button type="button" onClick={deleteList} aria-label="Delete list"
-                                className="rounded-lg p-2 text-muted transition-colors hover:bg-red-50 hover:text-red-500"
+                                className="rounded-lg p-2 text-muted transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15"
                                 >
                                     <Trash2 size={18}/>
                                 </button>
@@ -367,7 +367,7 @@ export default function ListsTab({
                                     </div>
 
                                     <button type="button" onClick={() => removeEntry(entry.id)} aria-label={`Delete ${entry.name}`}
-                                    className="rounded-lg p-1.5 text-muted transition-all hover:bg-red-50 hover:text-red-500 lg:opacity-0 lg:focus-visible:opacity-100 lg:group-hover:opacity-100">
+                                    className="rounded-lg p-1.5 text-muted transition-all hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15 lg:opacity-0 lg:focus-visible:opacity-100 lg:group-hover:opacity-100">
                                         <Trash2 size={18}/>
                                     </button>
                                 </li>

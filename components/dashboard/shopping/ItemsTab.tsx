@@ -73,7 +73,7 @@ function ProductRow({ product, onSave, onDelete }: RowProps) {
                 <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${product.name}`} className="rounded-lg p-1.5 text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary">
                     <Pencil size={18}/>
                 </button>
-                <button type="button" onClick={() => onDelete(product.id)} aria-label={`Delete ${product.name}`} className="rounded-lg p-1.5 text-muted transition-colors hover:bg-red-50 hover:text-red-500">
+                <button type="button" onClick={() => onDelete(product.id)} aria-label={`Delete ${product.name}`} className="rounded-lg p-1.5 text-muted transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15">
                     <Trash2 size={18}/>
                 </button>
             </div>

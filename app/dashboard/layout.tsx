@@ -15,14 +15,14 @@ export default function DashboardLayout({
 }) {
   return (
     <DashboardProvider>
-      <ThemeApplier/>
+      <ThemeApplier />
       <div className="min-h-screen bg-surface lg:flex">
-        <Sidebar/>
+        <Sidebar />
         <main className="min-w-0 flex-1 p-6 lg:py-10 lg:pl-4 lg:pr-10">
           {children}
         </main>
       </div>
-      <DueToast/>
+      <DueToast />
     </DashboardProvider>
   );
 }

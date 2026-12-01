@@ -9,8 +9,8 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 const categories: Record<Category, {label: string; dot: string; chip: string}> = {
     work: {label: "Work", dot: "bg-primary", chip: "bg-primary-soft text-primary"},
-    personal: {label: "Personal", dot: "bg-accent", chip: "bg-accent/10 text-accent"},
-    study: {label: "Study", dot: "bg-amber-400", chip: "bg-amber-50 text-amber-600"},
+    personal: {label: "Personal", dot: "bg-accent", chip: "bg-accent/10 text-accent dark:bg-accent/20"},
+    study: {label: "Study", dot: "bg-amber-400", chip: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"},
 };
 
 {/* Event form */}
@@ -189,7 +189,7 @@ export default function CalendarView() {
         : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
     if(!ready){
-        return <div className="mt-8 h-96 animate-pulse rounded-2xl bg-white/60"/>;
+        return <div className="mt-8 h-96 animate-pulse rounded-2xl bg-card/60"/>;
     }
 
     const t = parseKey(today);
@@ -297,7 +297,7 @@ export default function CalendarView() {
                                 ? "border-primary bg-primary-soft/60 ring-1 ring-primary"
                                 : cell.inMonth
                                     ? "border-border hover:bg-primary-hover/5"
-                                    : "border-border/60 bg-surface/50 hover:bg-primary-hover/5"
+                                    : "border-border/60 bg-surface/50 hover:bg-primary-hover/5 dark:bg-black/20"
                             }`}>
                                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center self-start rounded-full text-xs font-bold leading-none ${
                                     isToday
@@ -405,7 +405,7 @@ export default function CalendarView() {
                                     <Pencil size={16}/>
                                 </button>
                                 <button type="button" onClick={() => setDeletingId(ev.id)}
-                                 aria-label={`Delete ${ev.title}`} className="rounded-md p-1.5 text-muted transition-colors hover:bg-red-50 hover:text-red-500">
+                                 aria-label={`Delete ${ev.title}`} className="rounded-md p-1.5 text-muted transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15">
                                     <Trash2 size={16}/>
                                 </button>
                             </div>

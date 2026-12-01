@@ -100,7 +100,7 @@ export default function RemindersBell() {
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                           r.source === "event"
                             ? "bg-primary-soft text-primary"
-                            : "bg-accent/10 text-accent"
+                            : "bg-accent/10 text-accent dark:bg-accent/20"
                         }`}
                       >
                         {r.source === "event" ? (
