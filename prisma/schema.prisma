@@ -1,0 +1,129 @@
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url = env("DATABASE_URL")
+}
+
+model Role {
+    id Int @id @default(autoincrement())
+    name String @unique
+    users User[]
+}
+
+model User {
+    id String @id @default(cuid())
+    name String
+    email String @unique
+    passwordHash String
+    roleId Int
+    role Role @relation(fields: [roleId], references: [id])
+    tasks Task[]
+    events CalendarEvent[]
+    notes Note[]
+    products Product[]
+    lists ShoppingList[]
+    settings UserSettings?
+    createdAt DateTime @default(now())
+    updatedAt DateTime @default(now()) @updatedAt
+}
+
+model Task {
+    id String @id @default(cuid())
+    title String
+    priority String @default("medium")
+    status String @default("todo")
+    due DateTime?
+    remind String @default("none")
+    userId String
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    createdAt DateTime @default(now())
+    completedAt DateTime?
+
+    @@index([userId])
+}
+
+model CalendarEvent {
+    id String @id @default(cuid())
+    title String
+    date DateTime
+    start String
+    end String
+    category String @default("work")
+    remind String @default("none")
+    repeatFreq String @default("none")
+    repeatEvery Int @default(1)
+    repeatEnd String @default("never")
+    repeatCount Int @default(10)
+    repeatUntil DateTime?
+    userId String
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    createdAt DateTime @default(now())
+
+    @@index([userId])
+}
+
+model Note {
+    id String @id @default(cuid())
+    title String
+    body String
+    color String @default("white")
+    pinned Boolean @default(false)
+    userId String
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([userId])
+}
+
+model Product {
+    id String @id @default(cuid())
+    name String
+    price Decimal? @db.Decimal(10, 2)
+    userId String
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    entries ShoppingEntry[]
+    createdAt DateTime @default(now())
+
+    @@index([userId])
+}
+
+model ShoppingList {
+    id String @id @default(cuid())
+    name String
+    userId String
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    entries ShoppingEntry[]
+    createdAt DateTime @default(now())
+
+    @@index([userId])
+}
+
+model ShoppingEntry {
+    id String @id @default(cuid())
+    name String
+    price Decimal? @db.Decimal(10, 2)
+    quantity Int @default(1)
+    checked Boolean @default(false)
+    listId String
+    list ShoppingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+    productId String?
+    product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+    @@index([listId])
+}
+
+model UserSettings {
+    id String @id @default(cuid())
+    timeFormat String @default("12h")
+    weekStart String @default("mon")
+    currency String @default("$")
+    notifications Boolean @default(false)
+    defaultRemind String @default("none")
+    theme String @default("light")
+    userId String @unique
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
