@@ -34,7 +34,7 @@ export async function PATCH(request: Request, { params }: Context) {
         data.priority = body.priority;
     }
     if (body.remind !== undefined) {
-        if(!reminds.includes(body.priority)) return NextResponse.json({ error: "Invalid reminder." }, { status: 400 });
+        if(!reminds.includes(body.remind)) return NextResponse.json({ error: "Invalid reminder." }, { status: 400 });
         data.remind = body.remind;
     }
     if (body.due !== undefined) {

@@ -8,7 +8,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
-  addDays,
   computeReminders,
   dateOf,
   hhmm,
@@ -41,32 +40,30 @@ function getServerNow() {
   return 0;
 }
 
-type Data = { events: CalEvent[]; tasks: Task[] };
-
-function seed(now: number): Data {
-  const current = new Date(now);
-  const today = dateOf(current);
+function seedEvents(now: number): CalEvent[] {
   const soon = new Date(now + 3 * 60_000);
   const soonEnd = new Date(now + 33 * 60_000);
 
-  return {
-    events: [
-      { id: "e0", title: "Reminder test (in 3 min)", date: dateOf(soon), start: hhmm(soon), end: hhmm(soonEnd), category: "personal", repeat: noRepeat, remind: "at" },
-      { id: "e1", title: "Team meeting", date: "2026-11-12", start: "14:00", end: "15:00", category: "work", repeat: { ...noRepeat, freq: "weekly" }, remind: "10m" },
-      { id: "e2", title: "Internet technologies lecture", date: "2026-11-13", start: "10:00", end: "12:00", category: "study", repeat: noRepeat, remind: "none" },
-      { id: "e3", title: "Dentist", date: "2026-11-16", start: "17:30", end: "18:00", category: "personal", repeat: noRepeat, remind: "none" },
-      { id: "e4", title: "Project deadline", date: "2026-11-20", start: "09:00", end: "10:00", category: "work", repeat: noRepeat, remind: "none" },
-      { id: "e5", title: "Study session", date: "2026-11-20", start: "18:00", end: "20:00", category: "study", repeat: noRepeat, remind: "none" },
-      { id: "e6", title: "Mom's birthday", date: "2026-11-25", start: "09:00", end: "10:00", category: "personal", repeat: { ...noRepeat, freq: "yearly" }, remind: "1d" },
-    ],
-    tasks: [
-      { id: "t1", title: "Send the assignment", priority: "high", due: today, status: "todo", remind: "at" },
-      { id: "t2", title: "Finish project report", priority: "high", due: addDays(today, 5), status: "todo", remind: "1d" },
-      { id: "t3", title: "Design the calendar page", priority: "medium", due: addDays(today, -2), status: "progress", remind: "none" },
-      { id: "t4", title: "Buy groceries", priority: "low", due: "", status: "todo", remind: "none" },
-      { id: "t5", title: "Plan the week", priority: "medium", due: "", status: "done", remind: "none" },
-    ],
-  };
+  return [
+    { id: "e0", title: "Reminder test (in 3 min)", date: dateOf(soon), start: hhmm(soon), end: hhmm(soonEnd), category: "personal", repeat: noRepeat, remind: "at" },
+    { id: "e1", title: "Team meeting", date: "2026-11-12", start: "14:00", end: "15:00", category: "work", repeat: { ...noRepeat, freq: "weekly" }, remind: "10m" },
+    { id: "e2", title: "Internet technologies lecture", date: "2026-11-13", start: "10:00", end: "12:00", category: "study", repeat: noRepeat, remind: "none" },
+    { id: "e3", title: "Dentist", date: "2026-11-16", start: "17:30", end: "18:00", category: "personal", repeat: noRepeat, remind: "none" },
+    { id: "e4", title: "Project deadline", date: "2026-11-20", start: "09:00", end: "10:00", category: "work", repeat: noRepeat, remind: "none" },
+    { id: "e5", title: "Study session", date: "2026-11-20", start: "18:00", end: "20:00", category: "study", repeat: noRepeat, remind: "none" },
+    { id: "e6", title: "Mom's birthday", date: "2026-11-25", start: "09:00", end: "10:00", category: "personal", repeat: { ...noRepeat, freq: "yearly" }, remind: "1d" },
+  ];
+}
+
+async function api(url: string, method: string, body?: unknown) {
+  const res = await fetch(url, {
+    method,
+    headers: { "Content-Type" : "application/json"},
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
 }
 
 type DashboardContextValue = {
@@ -79,10 +76,10 @@ type DashboardContextValue = {
   updateEvent: (id: string, input: EventInput) => void;
   deleteEvent: (id: string) => void;
 
-  addTask: (status: Status, input: TaskInput) => void;
-  updateTask: (id: string, input: TaskInput) => void;
-  moveTask: (id: string, status: Status) => void;
-  deleteTask: (id: string) => void;
+  addTask: (status: Status, input: TaskInput) => Promise<void>;
+  updateTask: (id: string, input: TaskInput) => Promise<void>;
+  moveTask: (id: string, status: Status) => Promise<void>;
+  deleteTask: (id: string) => Promise<void>;
 
   reminders: ReminderItem[]; 
   fresh: ReminderItem[]; 
@@ -108,20 +105,33 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const now = useSyncExternalStore(subscribe, getNow, getServerNow);
   const { timeFormat, notifications } = useSettings();
   const router = useRouter();
-  const [data, setData] = useState<Data | null>(null);
+  
+  const [eventList, setEventList] = useState<CalEvent[] | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasksLoaded, setTasksLoaded] = useState(false);
+  const [error, setError] = useState("");
+
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [snoozed, setSnoozed] = useState<Record<string, number>>({});
   const [seen, setSeen] = useState<string[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
   const [notified, setNotified] = useState<string[]>([]);
 
-  const ready = now !== 0;
-  const today = ready ? dateOf(new Date(now)) : "";
+  const ready = now !== 0 && tasksLoaded;
+  const today = now !== 0 ? dateOf(new Date(now)): "";
 
-  if (ready && data === null) setData(seed(now));
+  if(now !== 0 && eventList === null) setEventList(seedEvents(now));
+  const events = eventList ?? [];
 
-  const events = data?.events ?? [];
-  const tasks = data?.tasks ?? [];
+  useEffect(() => {
+    api("/api/tasks", "GET")
+      .then((res) => {
+        if(res.ok) setTasks(res.data.tasks);
+        else setError(res.data.error ?? "Could not load tasks.");
+      })
+      .catch(() => setError("Could not reach the server."))
+      .finally(() => setTasksLoaded(true));
+  }, []);
 
   const reminders = ready
     ? computeReminders({ events, tasks, now, today, dismissed, snoozed, timeFormat })
@@ -148,39 +158,56 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     });
 
     setNotified((current) => [...current, ...pending.map((r) => r.key)]);
-  }, [reminders, notifications, notified]);
+  }, [reminders, notifications, notified, router]);
 
   function addEvent(date: string, input: EventInput) {
-    setData((c) =>
-      c && { ...c, events: [...c.events, { id: crypto.randomUUID(), date, ...input }] }
-    );
+    setEventList((c) => [...(c ?? []), { id: crypto.randomUUID(), date, ...input}]);
   }
   function updateEvent(id: string, input: EventInput) {
-    setData((c) =>
-      c && { ...c, events: c.events.map((e) => (e.id === id ? { ...e, ...input } : e)) }
-    );
+    setEventList((c) => (c ?? []).map((e) => (e.id === id ? {...e, ...input} : e)));
   }
   function deleteEvent(id: string) {
-    setData((c) => c && { ...c, events: c.events.filter((e) => e.id !== id) });
+    setEventList((c) => (c ?? []).filter((e) => e.id !== id));
   }
 
-  function addTask(status: Status, input: TaskInput) {
-    setData((c) =>
-      c && { ...c, tasks: [...c.tasks, { id: crypto.randomUUID(), status, ...input }] }
-    );
+  async function addTask(status: Status, input: TaskInput) {
+    try{
+      const res = await api("/api/tasks", "POST", { status, ...input });
+      if(!res.ok) return setError(res.data.error ?? "Could not add the task.");
+      setTasks((c) => [...c, res.data.task]);
+    } catch {
+      setError("Could not reach the server.");
+    }
   }
-  function updateTask(id: string, input: TaskInput) {
-    setData((c) =>
-      c && { ...c, tasks: c.tasks.map((t) => (t.id === id ? { ...t, ...input } : t)) }
-    );
+
+  async function updateTask(id: string, input: TaskInput) {
+    try{
+      const res = await api(`/api/tasks/${id}`, "PATCH", input);
+      if(!res.ok) return setError(res.data.error ?? "Could not update the task.");
+      setTasks((c) => c.map((t) => (t.id === id ? res.data.task : t)));
+    } catch {
+      setError("Could not reach the server.");
+    }
   }
-  function moveTask(id: string, status: Status) {
-    setData((c) =>
-      c && { ...c, tasks: c.tasks.map((t) => (t.id === id ? { ...t, status } : t)) }
-    );
+
+  async function moveTask(id: string, status: Status) {
+    try{
+      const res = await api(`/api/tasks/${id}`, "PATCH", { status });
+      if(!res.ok) return setError(res.data.error ?? "Could not move the task.");
+      setTasks((c) => c.map((t) => (t.id === id ? res.data.task : t)));
+    } catch {
+      setError("Could not reach the server.");
+    }
   }
-  function deleteTask(id: string) {
-    setData((c) => c && { ...c, tasks: c.tasks.filter((t) => t.id !== id) });
+
+  async function deleteTask(id: string) {
+    try{
+      const res = await api(`/api/tasks/${id}`, "DELETE");
+      if(!res.ok) return setError(res.data.error ?? "Could not delete the task.");
+      setTasks((c) => c.filter((t) => t.id !== id));
+    } catch {
+      setError("Could not reach the server.");
+    }
   }
 
   function snooze(key: string, minutes: number) {
@@ -221,6 +248,15 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
+
+      {error && (
+        <div role="alert" className="fixed inset-x-6 top-4 z-[70] mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl bg-red-500 px-4 py-3 text-sm font-semibold text-white shadow-xl">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError("")} aria-label="Dismiss" className="shrink-0 rounded-md px-2 hover:bg-white/20">
+            ×
+          </button>
+        </div>
+      )}
     </DashboardContext.Provider>
   );
 }
