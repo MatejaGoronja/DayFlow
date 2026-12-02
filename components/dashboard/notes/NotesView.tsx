@@ -1,52 +1,109 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
 import {
   colorOrder,
   colors,
   formatUpdated,
-  initialNotes,
   type Note,
 } from "./notes";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 const words = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 
 export default function NotesGrid() {
-  const [notes, setNotes] = useState<Note[]>(initialNotes);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const open = notes.find((n) => n.id === openId) ?? null;
 
-  function createNote() {
-    const id = crypto.randomUUID();
-    setNotes((current) => [
-      { id, title: "", body: "", color: "white", pinned: false, updated: Date.now() },
-      ...current,
-    ]);
-    setQuery("");
-    setOpenId(id);
+  async function request(url: string, method: string, body?: unknown) {
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, data };
+  }
+
+  useEffect(() => {
+    request("/api/notes", "GET")
+      .then((res) => {
+        if(res.ok) setNotes(res.data.notes);
+        else setError(res.data.error ?? "Could not load notes.");
+      })
+      .catch(() => setError("Could not reach the server."))
+      .finally(() => setLoaded(true));
+  }, []);
+
+  async function createNote() {
+    try {
+      const res = await request("/api/notes", "POST", { title: "", body: "", color: "white" });
+      if (!res.ok) return setError(res.data.error ?? "Could not create the note.");
+      setNotes((c) => [res.data.note, ...c]);
+      setQuery("");
+      setOpenId(res.data.note.id);
+    } catch {
+      setError("Could not reach the server.");
+    }
   }
 
   function change(id: string, patch: Partial<Pick<Note, "title" | "body" | "color">>) {
-    setNotes((current) =>
-      current.map((n) => (n.id === id ? { ...n, ...patch, updated: Date.now() } : n))
-    );
+    setNotes((c) => c.map((n) => (n.id === id ? { ...n, ...patch, updated: Date.now() } : n)));
+     clearTimeout(timers.current[id]);
+     timers.current[id] = setTimeout(async () => {
+      try{
+        const res = await request(`/api/notes/${id}`, "PATCH", patch);
+        if(!res.ok) setError(res.data.error ?? "Could not save the note.");
+      } catch {
+        setError("Could not reach the server.");
+      }
+     }, 600);
   }
 
-  function togglePin(id: string) {
-    setNotes((current) => current.map((n) => (n.id === id ? { ...n, pinned: !n.pinned } : n)));
+  async function togglePin(id: string) {
+    const note = notes.find((n) => n.id === id);
+    if(!note) return;
+    try {
+      const res = await request(`/api/notes/${id}`, "PATCH", { pinned: !note.pinned });
+      if(!res.ok) return setError(res.data.error ?? "Could not pin the note.");
+      setNotes((c) => c.map((n) => (n.id === id ? { ...n, pinned: res.data.note.pinned } : n)));
+    } catch {
+      setError("Could not reach the server.");
+    }
   }
 
-  function remove(id: string) {
-    setNotes((current) => current.filter((n) => n.id !== id));
-    setOpenId(null);
+  async function remove(id: string) {
+    clearTimeout(timers.current[id]);
+    try{
+      const res = await request(`/api/notes/${id}`, "DELETE");
+      if (!res.ok) return setError(res.data.error ?? "Could not delete the note.");
+      setNotes((c) => c.filter((n) => n.id !== id));
+      setOpenId(null);
+    } catch {
+      setError("Could not reach the server.");
+    }
+  }
+
+  if(!loaded) {
+    return <div className="mt-8 h-64 animate-pulse rounded-2xl bg-card/60" />;
   }
 
   if (open) {
     return (
       <div className="mt-8 flex min-h-[calc(100dvh-16rem)] flex-col lg:min-h-[calc(100vh-12rem)]">
+        {error && (
+          <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:bg-red-500/15 dark:text-red-400">
+            {error}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -87,7 +144,7 @@ export default function NotesGrid() {
             </button>
             <button
               type="button"
-              onClick={() => remove(open.id)}
+              onClick={() => setConfirmDelete(true)}
               aria-label="Delete note"
               className="rounded-md p-2 text-muted transition-colors hover:bg-red-50 hover:text-red-500"
             >
@@ -122,6 +179,14 @@ export default function NotesGrid() {
             <span>Edited {formatUpdated(open.updated)}</span>
           </div>
         </article>
+
+        <ConfirmDialog open={confirmDelete} title="Delete this note?" description="This cannot be undone."
+          onConfirm={() => {
+            remove(open.id);
+            setConfirmDelete(false);
+          }}
+          onCancel={() => setConfirmDelete(false)}
+        />
       </div>
     );
   }
@@ -133,6 +198,11 @@ export default function NotesGrid() {
 
   return (
     <div className="mt-8 space-y-6">
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:bg-red-500/15 dark:text-red-400">
+          {error}
+        </p>
+      )}
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search

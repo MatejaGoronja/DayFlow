@@ -1,4 +1,4 @@
-import type { CalendarEvent, Task } from "@prisma/client";
+import type { CalendarEvent, Note, Task } from "@prisma/client";
 
 export function taskToJson(task: Task) {
     return {
@@ -80,4 +80,45 @@ export function parseEventInput(body: any): { data?: Record<string, unknown>; er
             repeatUntil: until,
         },
     };
+}
+
+const noteColors = ["white", "indigo", "teal", "amber", "rose"];
+
+export function noteToJson(n: Note) {
+    return {
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        color: n.color,
+        pinned: n.pinned,
+        updated: n.updatedAt.getTime(),
+    };
+}
+
+export function parseNoteInput(body: any): { data?: Record<string, unknown>; error?: string } {
+    const data: Record<string, unknown> = {};
+
+    if(body?.title !== undefined) {
+        const title = String(body.title).trim();
+        if (title.length > 200) return { error: "Title is too long." };
+        data.title = title;
+    }
+
+    if(body?.body !== undefined) {
+        const text = String(body.body);
+        if (text.length > 20000) return { error: "Note is too long." };
+        data.body = text;
+    }
+
+    if(body?.color !== undefined) {
+        if(!noteColors.includes(body.color)) return { error: "Invalid color." };
+        data.color = body.color;
+    }
+
+    if(body?.pinned !== undefined) {
+        if(typeof body.pinned !== "boolean") return { error: "Invalid value." };
+        data.pinned = body.pinned;
+    }
+
+    return { data };
 }
