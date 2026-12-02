@@ -10,8 +10,6 @@ import {
 import {
   computeReminders,
   dateOf,
-  hhmm,
-  noRepeat,
   type CalEvent,
   type EventInput,
   type ReminderItem,
@@ -40,21 +38,6 @@ function getServerNow() {
   return 0;
 }
 
-function seedEvents(now: number): CalEvent[] {
-  const soon = new Date(now + 3 * 60_000);
-  const soonEnd = new Date(now + 33 * 60_000);
-
-  return [
-    { id: "e0", title: "Reminder test (in 3 min)", date: dateOf(soon), start: hhmm(soon), end: hhmm(soonEnd), category: "personal", repeat: noRepeat, remind: "at" },
-    { id: "e1", title: "Team meeting", date: "2026-11-12", start: "14:00", end: "15:00", category: "work", repeat: { ...noRepeat, freq: "weekly" }, remind: "10m" },
-    { id: "e2", title: "Internet technologies lecture", date: "2026-11-13", start: "10:00", end: "12:00", category: "study", repeat: noRepeat, remind: "none" },
-    { id: "e3", title: "Dentist", date: "2026-11-16", start: "17:30", end: "18:00", category: "personal", repeat: noRepeat, remind: "none" },
-    { id: "e4", title: "Project deadline", date: "2026-11-20", start: "09:00", end: "10:00", category: "work", repeat: noRepeat, remind: "none" },
-    { id: "e5", title: "Study session", date: "2026-11-20", start: "18:00", end: "20:00", category: "study", repeat: noRepeat, remind: "none" },
-    { id: "e6", title: "Mom's birthday", date: "2026-11-25", start: "09:00", end: "10:00", category: "personal", repeat: { ...noRepeat, freq: "yearly" }, remind: "1d" },
-  ];
-}
-
 async function api(url: string, method: string, body?: unknown) {
   const res = await fetch(url, {
     method,
@@ -72,9 +55,9 @@ type DashboardContextValue = {
   events: CalEvent[];
   tasks: Task[];
 
-  addEvent: (date: string, input: EventInput) => void;
-  updateEvent: (id: string, input: EventInput) => void;
-  deleteEvent: (id: string) => void;
+  addEvent: (date: string, input: EventInput) => Promise<void>;
+  updateEvent: (id: string, input: EventInput) => Promise<void>;
+  deleteEvent: (id: string) => Promise<void>;
 
   addTask: (status: Status, input: TaskInput) => Promise<void>;
   updateTask: (id: string, input: TaskInput) => Promise<void>;
@@ -106,7 +89,8 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const { timeFormat, notifications } = useSettings();
   const router = useRouter();
   
-  const [eventList, setEventList] = useState<CalEvent[] | null>(null);
+  const [events, setEvents] = useState<CalEvent[]>([]);
+  const [eventsLoaded, setEventsLoaded] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tasksLoaded, setTasksLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -117,11 +101,8 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [notified, setNotified] = useState<string[]>([]);
 
-  const ready = now !== 0 && tasksLoaded;
+  const ready = now !== 0 && tasksLoaded && eventsLoaded;
   const today = now !== 0 ? dateOf(new Date(now)): "";
-
-  if(now !== 0 && eventList === null) setEventList(seedEvents(now));
-  const events = eventList ?? [];
 
   useEffect(() => {
     api("/api/tasks", "GET")
@@ -131,6 +112,16 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => setError("Could not reach the server."))
       .finally(() => setTasksLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    api("/api/events", "GET")
+      .then((res) => {
+        if (res.ok) setEvents(res.data.events);
+        else setError(res.data.error ?? "Could not load events.");
+      })
+      .catch(() => setError("Could not reach the server."))
+      .finally(() => setEventsLoaded(true));
   }, []);
 
   const reminders = ready
@@ -160,14 +151,34 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     setNotified((current) => [...current, ...pending.map((r) => r.key)]);
   }, [reminders, notifications, notified, router]);
 
-  function addEvent(date: string, input: EventInput) {
-    setEventList((c) => [...(c ?? []), { id: crypto.randomUUID(), date, ...input}]);
+  async function addEvent(date: string, input: EventInput) {
+    try {
+      const res = await api("/api/events", "POST", { date, ...input });
+      if(!res.ok) return setError(res.data.error ?? "Could not add the event.");
+      setEvents((c) => [...c, res.data.event]);
+    } catch {
+      setError("Could not reach the server.");
+    }
   }
-  function updateEvent(id: string, input: EventInput) {
-    setEventList((c) => (c ?? []).map((e) => (e.id === id ? {...e, ...input} : e)));
+
+  async function updateEvent(id: string, input: EventInput) {
+    try {
+      const res = await api(`/api/events/${id}`, "PATCH", input);
+      if(!res.ok) return setError(res.data.error ?? "Could not update the event.");
+      setEvents((c) => c.map((e) => (e.id === id ? res.data.event : e)));
+    } catch {
+      setError("Could not reach the server.");
+    }
   }
-  function deleteEvent(id: string) {
-    setEventList((c) => (c ?? []).filter((e) => e.id !== id));
+
+  async function deleteEvent(id: string) {
+    try {
+      const res = await api(`/api/events/${id}`, "DELETE");
+      if(!res.ok) return setError(res.data.error ?? "Could not delete the event.");
+      setEvents((c) => c.filter((e) => e.id !== id));
+    } catch {
+      setError("Could not reach the server.");
+    }
   }
 
   async function addTask(status: Status, input: TaskInput) {
