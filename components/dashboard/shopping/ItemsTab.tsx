@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { useSettings } from "../settings/settingsStore";
 import { Check, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { field, formatPrice, type Product } from "./shopping";
+import { field, formatPrice, type Product, type ShoppingActions } from "./shopping";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 type Props = {
     products: Product[];
-    setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
+    actions: ShoppingActions;
 };
 
 function parsePrice(value: string): number | null | undefined {
@@ -19,26 +20,28 @@ function parsePrice(value: string): number | null | undefined {
 
 type RowProps = {
     product: Product;
-    onSave: (id: string, name: string, price: number | null) => void;
-    onDelete: (id:string) => void;
+    actions: ShoppingActions;
+    onAskDelete: (id: string) => void;
 }
 
-function ProductRow({ product, onSave, onDelete }: RowProps) {
+function ProductRow({ product, actions, onAskDelete }: RowProps) {
     const [editing, setEditing] = useState(false);
     const { currency } = useSettings();
     const [name, setName] = useState(product.name);
     const [price, setPrice] = useState(product.price === null ? "" : String(product.price));
     const [error, setError] = useState("");
 
-    function save(e: React.FormEvent<HTMLFormElement>) {
+    async function save(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         const trimmed = name.trim();
         const parsed = parsePrice(price);
         if(!trimmed) return setError("Please enter a name.");
         if(parsed === undefined) return setError("Enter a valid price.");
-        onSave(product.id, trimmed, parsed);
-        setEditing(false);
-        setError("");
+        const ok = await actions.updateProduct(product.id, trimmed, parsed);
+        if(ok) {
+            setEditing(false);
+            setError("");
+        }
     }
 
     if(editing) {
@@ -73,7 +76,7 @@ function ProductRow({ product, onSave, onDelete }: RowProps) {
                 <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${product.name}`} className="rounded-lg p-1.5 text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary">
                     <Pencil size={18}/>
                 </button>
-                <button type="button" onClick={() => onDelete(product.id)} aria-label={`Delete ${product.name}`} className="rounded-lg p-1.5 text-muted transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15">
+                <button type="button" onClick={() => onAskDelete(product.id)} aria-label={`Delete ${product.name}`} className="rounded-lg p-1.5 text-muted transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15">
                     <Trash2 size={18}/>
                 </button>
             </div>
@@ -81,35 +84,26 @@ function ProductRow({ product, onSave, onDelete }: RowProps) {
     );
 }
 
-export default function ItemsTab({products, setProducts} : Props) {
+export default function ItemsTab({products, actions} : Props) {
     const [name, setName] = useState("");
     const [price, setPrice] = useState("");
     const [error, setError] = useState("");
     const [query, setQuery] = useState("");
+    const [deletingId, setDeletingId] = useState<string | null>(null);
 
-    function addProduct(e: React.FormEvent<HTMLFormElement>) {
+    async function addProduct(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         const trimmed = name.trim();
         const parsed = parsePrice(price);
         if(!trimmed) return setError("Please enter an item name.");
         if(parsed === undefined) return setError("Enter a valid price.");
 
-        setProducts((current) => [
-            ...current,
-            { id: crypto.randomUUID(), name: trimmed, price: parsed},
-        ]);
-        setName("");
-        setPrice("");
-        setError("");
-    }
-
-    function saveProduct(id: string, newName: string, newPrice: number | null) {
-        setProducts((current) => 
-        current.map((p) => p.id === id ? { ...p, name: newName, price: newPrice } : p));
-    }
-
-    function deleteProduct(id: string){
-        setProducts((current) => current.filter((p) => p.id !== id));
+        const ok = await actions.createProduct(trimmed, parsed);
+        if (ok) {
+            setName("");
+            setPrice("");
+            setError("");
+        }
     }
 
     const q = query.trim().toLowerCase();
@@ -145,10 +139,17 @@ export default function ItemsTab({products, setProducts} : Props) {
             ) : (
                 <ul className="space-y-2">
                     {visible.map((p) => (
-                        <ProductRow key={p.id} product={p} onSave={saveProduct} onDelete={deleteProduct}/>
+                        <ProductRow key={p.id} product={p} actions={actions} onAskDelete={setDeletingId}/>
                     ))}
                 </ul>
             )}
+            <ConfirmDialog open={deletingId !== null} title="Delete this item?" description="It will be removed from your catalog. Lists that already contain it keep it."
+                onConfirm={() => {
+                    if(deletingId) actions.deleteProduct(deletingId);
+                    setDeletingId(null);
+                }}
+                onCancel={() => setDeletingId(null)}
+            />
         </div>
     );
 }

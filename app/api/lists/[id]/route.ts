@@ -27,7 +27,7 @@ export async function DELETE(_request: Request, { params }: Context) {
     if(!session) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
 
     const { id } = await params;
-    const existing = await prisma.product.findFirst({ where: { id, userId: session.userId } });
+    const existing = await prisma.shoppingList.findFirst({ where: { id, userId: session.userId } });
     if(!existing) return NextResponse.json({ error: "List not found." }, { status: 404 });
 
     await prisma.shoppingList.delete({ where: { id } });

@@ -3,24 +3,25 @@
 import { useState } from "react";
 import { useSettings } from "../settings/settingsStore";
 import { Check, Minus, Pencil, Plus, Search, Trash2, X, } from "lucide-react";
-import { field, formatPrice, type Entry, type Product, type ShopList } from "./shopping";
+import { field, formatPrice, type Product, type ShoppingActions, type ShopList } from "./shopping";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 type Props = {
     lists: ShopList[];
-    setLists: React.Dispatch<React.SetStateAction<ShopList[]>>;
     products: Product[];
     activeId: string | null;
     setActiveId: (id: string | null) => void;
+    actions: ShoppingActions;
 };
 
 export default function ListsTab({
     lists,
-    setLists,
     products,
     activeId,
     setActiveId,
+    actions,
 }: Props) {
     const { currency } = useSettings();
     const [creating, setCreating] = useState(false);
@@ -31,63 +32,43 @@ export default function ListsTab({
     const [customPrice, setCustomPrice] = useState("");
     const [customOpen, setCustomOpen] = useState(false);
     const [customError, setCustomError] = useState("");
+    const [confirmDelete, setConfirmDelete] = useState(false);
 
     const active = lists.find((l) => l.id === activeId) ?? lists[0] ?? null;
 
     {/* CRUD for lists */}
-    function createList(e: React.FormEvent<HTMLFormElement>) {
+    async function createList(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         const name = newName.trim();
         if (!name) return;
-        const id = crypto.randomUUID();
-        setLists((current) => [...current, {id, name, entries: []}]);
-        setActiveId(id);
-        setNewName("");
-        setCreating(false);
+        const id = await actions.createList(name);
+        if(id) {
+            setActiveId(id);
+            setNewName("");
+            setCreating(false);
+        }
     }
 
-    function renameList(e: React.FormEvent<HTMLFormElement>) {
+    async function renameList(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         const name = renameValue.trim();
         if(!name || !active) return;
-        setLists((current) => current.map((l) => (l.id === active.id ? { ...l, name } : l)));
+        await actions.renameList(active.id, name);
         setRenaming(false);
     }
 
-    function deleteList() {
+    async function deleteList() {
         if(!active) return;
-        setLists((current) => current.filter((l) => l.id !== active.id));
+        const id = active.id;
+        setConfirmDelete(false);
+        setRenaming(false);
+        await actions.deleteList(id);
         setActiveId(null);
-        setRenaming(false);
     }
 
-    function updateEntries(change: (entries: Entry[]) => Entry[]) {
+    async function addProduct(product: Product) {
         if(!active) return;
-        setLists((current) =>
-            current.map((l) => l.id === active.id ? {...l, entries: change(l.entries)} : l)
-        );
-    }
-
-    function addProduct(product: Product) {
-        updateEntries((entries) => {
-            const existing = entries.find((e) => e.productId === product.id);
-            if(existing) {
-                return entries.map((e) => e.id === existing.id
-                ? {...e, quantity: e.quantity + 1, checked: false} : e 
-                );
-            }
-            return [
-                {
-                    id: crypto.randomUUID(),
-                    productId: product.id,
-                    name: product.name,
-                    price: product.price,
-                    quantity: 1,
-                    checked: false,
-                },
-                ...entries,
-            ];
-        });
+        await actions.addProduct(active.id, product.id);
         setQuery("");
     }
 
@@ -104,40 +85,18 @@ export default function ListsTab({
         setCustomError("");
     }
 
-    function confirmCustom(e: React.FormEvent<HTMLFormElement>) {
+    async function confirmCustom(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
+        if(!active) return;
         const price = parsePrice(customPrice);
         if(price === undefined) {
             setCustomError("Enter a valid price.");
             return;
         }
-        updateEntries((entries) => [
-            {
-                id: crypto.randomUUID(),
-                productId: null,
-                name: query.trim(),
-                price,
-                quantity: 1,
-                checked: false,
-            },
-            ...entries,
-        ]);
+        await actions.addCustom(active.id, query.trim(), price);
         setQuery("");
         closeCustom();
     }
-
-    const toggle = (id: string) => updateEntries((entries) =>
-        entries.map((e) => (e.id === id ? { ...e, checked: !e.checked} : e)));
-
-    const changeQuantity = (id:string, delta:number) =>
-        updateEntries((entries) =>
-        entries.map((e) => e.id === id ? { ...e, quantity: Math.max(1, e.quantity + delta)} : e));
-
-    const removeEntry = (id: string) =>
-        updateEntries((entries) => entries.filter((e) => e.id !== id));
-
-    const clearChecked = () =>
-        updateEntries((entries) => entries.filter((e) => !e.checked));
 
     {/* Search */}
     const trimmedQuery = query.trim();
@@ -235,7 +194,7 @@ export default function ListsTab({
                                 >
                                     <Pencil size={18}/>
                                 </button>
-                                <button type="button" onClick={deleteList} aria-label="Delete list"
+                                <button type="button" onClick={() => setConfirmDelete(true)} aria-label="Delete list"
                                 className="rounded-lg p-2 text-muted transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15"
                                 >
                                     <Trash2 size={18}/>
@@ -255,7 +214,7 @@ export default function ListsTab({
                                     Estimated total: {formatPrice(total, currency)}
                                 </span>
                                 {checkedCount > 0 && (
-                                    <button type="button" onClick={clearChecked} className="font-semibold text-muted transition-colors hover:text-primary">
+                                    <button type="button" onClick={() => actions.clearChecked(active.id)} className="font-semibold text-muted transition-colors hover:text-primary">
                                         Clear checked
                                     </button>
                                 )}
@@ -331,7 +290,7 @@ export default function ListsTab({
                         <ul className="space-y-2">
                             {[...unchecked, ...checked].map((entry) => (
                                 <li key={entry.id} className="group flex items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3.5">
-                                    <button type="button" onClick={() => toggle(entry.id)} aria-label={entry.checked ? `Uncheck ${entry.name}` : `Check ${entry.name}`}
+                                    <button type="button" onClick={() => actions.setChecked(active.id, entry.id, !entry.checked)} aria-label={entry.checked ? `Uncheck ${entry.name}` : `Check ${entry.name}`}
                                         aria-pressed={entry.checked} className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                                             entry.checked
                                             ? "border-primary bg-primary text-white"
@@ -353,20 +312,20 @@ export default function ListsTab({
                                     </div>
 
                                     <div className="flex items-center gap-1">
-                                        <button type="button" onClick={() => changeQuantity(entry.id, -1)} disabled={entry.quantity <= 1} aria-label={`Decrease quantity of ${entry.name}`}
+                                        <button type="button" onClick={() => actions.setQuantity(active.id, entry.id, entry.quantity - 1)} disabled={entry.quantity <= 1} aria-label={`Decrease quantity of ${entry.name}`}
                                         className="rounded-lg p-1.5 text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary disabled:pointer-events-none disabled:opacity-30">
                                             <Minus size={16}/>
                                         </button>
                                         <span className="w-7 text-center text-sm font-bold tabular-nums">
                                             {entry.quantity}
                                         </span>
-                                        <button type="button" onClick={() => changeQuantity(entry.id, 1)} aria-label={`Increase quantity of ${entry.name}`}
+                                        <button type="button" onClick={() => actions.setQuantity(active.id, entry.id, entry.quantity + 1)} aria-label={`Increase quantity of ${entry.name}`}
                                         className="rounded-lg p-1.5 text-muted transition-colors hover:bg-primary-hover/10 hover:text-primary">
                                             <Plus size={16}/>
                                         </button>
                                     </div>
 
-                                    <button type="button" onClick={() => removeEntry(entry.id)} aria-label={`Delete ${entry.name}`}
+                                    <button type="button" onClick={() => actions.removeEntry(active.id, entry.id)} aria-label={`Delete ${entry.name}`}
                                     className="rounded-lg p-1.5 text-muted transition-all hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15 lg:opacity-0 lg:focus-visible:opacity-100 lg:group-hover:opacity-100">
                                         <Trash2 size={18}/>
                                     </button>
@@ -376,6 +335,8 @@ export default function ListsTab({
                     )}
                 </>
             )}
+            <ConfirmDialog open={confirmDelete} title="Delete this list?" description="The list and all its items will be removed. This cannot be undone."
+                onConfirm={deleteList} onCancel={() => setConfirmDelete(false)} />
         </div>
     );
 }
