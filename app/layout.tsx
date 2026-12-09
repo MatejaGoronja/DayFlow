@@ -31,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   }, 100);
                 });
 
-                if (location.pathname.indexOf("/dashboard") === 0) {
+                if (location.pathname.indexOf("/dashboard") === 0 || location.pathname.indexOf("/admin") === 0) {
                   var s = JSON.parse(localStorage.getItem("dayflow-settings") || "{}");
                   var t = s.theme || "light";
                   var dark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);

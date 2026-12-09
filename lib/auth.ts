@@ -56,3 +56,12 @@ export async function getSession(): Promise<Session | null> {
     const token = store.get(COOKIE_NAME)?.value;
     return token ? verifyToken(token) : null;
 }
+
+export async function requireAdmin(): Promise<
+    { session: Session; error?: undefined } | { session?: undefined; error: { message: string, status: number } }
+> {
+    const session = await getSession();
+    if (!session) return { error: { message: "Not authenticated.", status: 401 } };
+    if (session.role !== "admin") return { error: { message: "Forbidden.", status: 403 } };
+    return { session };
+}

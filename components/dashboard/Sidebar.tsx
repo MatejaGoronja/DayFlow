@@ -11,6 +11,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   StickyNote,
   Sun,
@@ -124,6 +125,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const account = useAccount();
+  const isAdmin = account?.role === "admin";
   const name = account?.name ?? "";
   const email = account?.email ?? "";
   const initials = getInitials(name);
@@ -243,6 +245,26 @@ export default function Sidebar() {
                 </ul>
               </div>
             ))}
+
+            {isAdmin && (
+              <div className={`transition-[margin] duration-300 ${collapsed ? "mt-6 lg:mt-3" : "mt-6"}`}>
+                <p className={`${fade} px-3.5 text-xs font-semibold uppercase tracking-widest text-muted/70 ${
+                  collapsed ? "lg:mb-0 lg:max-h-0 lg:opacity-0" : "mb-2 max-h-6"
+                }`}>
+                  Admin
+                </p>
+
+                <div aria-hidden="true" className={`mx-3 border-t border-border transition-all duration-300 ${
+                  collapsed ? "lg:mb-3 lg:opacity-100" : "opacity-0"
+                }`}/>
+
+                <ul className="space-y-1">
+                  <li>
+                    <NavItem href="/admin" label="Users" icon={ShieldCheck} active={isActive("/admin")} collapsed={collapsed} onClick={close}/>
+                  </li>
+                </ul>
+              </div>
+            )}
           </nav>
 
           <div className="border-t border-border p-3">
