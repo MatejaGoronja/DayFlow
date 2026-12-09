@@ -1,4 +1,4 @@
-import type { CalendarEvent, Note, Task } from "@prisma/client";
+import type { CalendarEvent, Note, Product, ShoppingEntry, ShoppingList, Task } from "@prisma/client";
 
 export function taskToJson(task: Task) {
     return {
@@ -121,4 +121,31 @@ export function parseNoteInput(body: any): { data?: Record<string, unknown>; err
     }
 
     return { data };
+}
+
+const num = (v: { toString(): string } | null) => (v === null ? null : Number(v.toString()));
+
+export function productToJson(p: Product) {
+    return { id: p.id, name: p.name, price: num(p.price) };
+}
+
+export function entryToJson(e: ShoppingEntry) {
+    return {
+        id: e.id,
+        productId: e.productId,
+        name: e.name,
+        price: num(e.price),
+        quantity: e.quantity,
+        checked: e.checked,
+    };
+}
+
+export function listToJson(l: ShoppingList & { entries: ShoppingEntry[] }) {
+    return { id: l.id, name: l.name, entries: l.entries.map(entryToJson) };
+}
+
+export function parsePrice(value: unknown): number | null | undefined {
+    if(value === null || value === "" || value === undefined) return null;
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0 && n < 100000000 ? n : undefined;
 }
