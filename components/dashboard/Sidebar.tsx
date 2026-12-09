@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import RemindersBell from "@/components/dashboard/reminders/RemindersBell";
-import { getInitials, useAccount } from "@/components/dashboard/settings/settingsStore";
+import { getInitials, resetUserData, useAccount } from "@/components/dashboard/settings/settingsStore";
 
 const groups = [
   {
@@ -139,6 +139,7 @@ export default function Sidebar() {
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    resetUserData();
     router.push("/login");
     router.refresh();
   }

@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
+  getInitials,
+  resetUserData,
+  setAccount,
+  useAccount,
   useSettings,
   writeSettings,
   type Settings,
@@ -144,15 +149,18 @@ export default function SettingsView() {
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notificationNote, setNotificationNote] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const nameValue = name ?? stored.name;
-  const emailValue = email ?? stored.email;
+  const router = useRouter();
+  const account = useAccount();
+  const nameValue = name ?? account?.name ?? "";
+  const emailValue = email ?? account?.email ?? "";
 
   function update(patch: Partial<Settings>) {
     writeSettings({ ...stored, ...patch });
   }
 
-  function saveProfile(e: React.FormEvent<HTMLFormElement>) {
+  async function saveProfile(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (nameValue.trim().length < 2) {
       setProfileError("Please enter your name.");
@@ -162,12 +170,30 @@ export default function SettingsView() {
       setProfileError("Please enter a valid email address.");
       return;
     }
-    update({ name: nameValue.trim(), email: emailValue.trim() });
-    setName(null);
-    setEmail(null);
-    setProfileError("");
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+
+    setSaving(true);
+    try{
+      const res = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: nameValue.trim(), email: emailValue.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok) {
+        setProfileError(data.error ?? "Could not save your profile.");
+        return;
+      }
+      setAccount(data.user);
+      setName(null);
+      setEmail(null);
+      setProfileError("");
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch {
+      setProfileError("Could not reach the server.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function toggleNotifications(on: boolean) {
@@ -193,30 +219,57 @@ export default function SettingsView() {
     }
   }
 
-  function changePassword(e: React.FormEvent<HTMLFormElement>) {
+  async function changePassword(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!password.current) {
       setPasswordMessage({ ok: false, text: "Enter your current password." });
-    } else if (password.next.length < 8) {
+    }
+    if (password.next.length < 8) {
       setPasswordMessage({
         ok: false,
         text: "New password must be at least 8 characters.",
       });
-    } else if (password.next !== password.confirm) {
+    }
+    if (password.next !== password.confirm) {
       setPasswordMessage({ ok: false, text: "Passwords do not match." });
-    } else {
+    } 
+
+    try{
+      const res = await fetch("/api/account/password", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ current: password.current, next: password.next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok) {
+        setPasswordMessage({ ok: false, text: data.error ?? "Could not update the password."});
+        return;
+      }
       setPasswordMessage({ ok: true, text: "Password updated." });
       setPassword({ current: "", next: "", confirm: "" });
+    } catch {
+      setPasswordMessage({ ok: false, text: "Could not reach the server." });
     }
   }
 
-  const initials = nameValue
-    .split(" ")
-    .filter(Boolean)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  async function deleteAccount() {
+    setConfirmDelete(false);
+    try {
+      const res = await fetch("/api/account", { method: "DELETE" });
+      if(!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setProfileError(data.error ?? "Could not delete the account.");
+        return;
+      }
+      resetUserData();
+      router.push("/");
+      router.refresh();
+    } catch {
+      setProfileError("Could not reach the server.");
+    }
+  }
+
+  const initials = getInitials(nameValue);
 
   return (
     <div className="mt-8 space-y-6">
@@ -257,7 +310,7 @@ export default function SettingsView() {
           )}
 
           <div className="flex items-center gap-3">
-            <Button type="submit">Save profile</Button>
+            <Button type="submit" disabled={saving}>Save profile</Button>
             {saved && (
               <span className="flex items-center gap-1.5 text-sm font-semibold text-accent">
                 <Check size={16} />
@@ -417,7 +470,7 @@ export default function SettingsView() {
           Delete account
         </button>
 
-        <ConfirmDialog open={confirmDelete} title="Delete your account?" description="All your events, tasks, notes and lists will be permanently removed." confirmLabel="Yes, delete my account" onConfirm={() => setConfirmDelete(false)} onCancel={() => setConfirmDelete(false)} />
+        <ConfirmDialog open={confirmDelete} title="Delete your account?" description="All your events, tasks, notes and lists will be permanently removed." confirmLabel="Yes, delete my account" onConfirm={deleteAccount} onCancel={() => setConfirmDelete(false)} />
       </section>
     </div>
   );
