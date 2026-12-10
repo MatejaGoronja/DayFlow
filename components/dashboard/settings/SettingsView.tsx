@@ -150,6 +150,8 @@ export default function SettingsView() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notificationNote, setNotificationNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
+  const [planError, setPlanError] = useState("");
 
   const router = useRouter();
   const account = useAccount();
@@ -269,10 +271,44 @@ export default function SettingsView() {
     }
   }
 
+  async function upgrade() {
+    setUpgrading(true);
+    setPlanError("");
+    try {
+      const res = await fetch("/api/account/upgrade", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok) {
+        setPlanError(data.error ?? "Could not upgrade.");
+        return;
+      }
+      setAccount(data.user);
+    } catch {
+      setPlanError("Could not reach the server.");
+    } finally {
+      setUpgrading(false);
+    }
+  }
+
   const initials = getInitials(nameValue);
 
   return (
     <div className="mt-8 space-y-6">
+      <Section title="Plan" description="Your current DayFlow plan.">
+        <Row title={account?.role === "user" ? "Free plan" : `${account?.role ?? ""} plan`.replace(/^./, (c) => c.toUpperCase())}
+          hint={account?.role === "user"
+            ? "Up to 50 active tasks, 20 notes, 3 shopping lists, no repeating events."
+            : "Repeating events and no limits."
+          }
+        >
+          {account?.role === "user" && (
+            <Button onClick={upgrade} disabled={upgrading}>
+              {upgrading ? "Upgrading..." : "Upgrade to Pro"}
+            </Button>
+          )}
+        </Row>
+        <p className="text-xs text-muted">Demo only: no payment is taken.</p>
+        {planError && <p className="text-sm text-red-500">{planError}</p>}
+      </Section>
       <Section title="Profile" description="This is how you appear in DayFlow.">
         <form onSubmit={saveProfile} className="space-y-4">
           <div className="flex items-center gap-4">

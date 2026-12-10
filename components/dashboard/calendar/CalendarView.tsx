@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Bell, ChevronLeft, ChevronRight, Clock, Pencil, Plus, Repeat as RepeatIcon, Trash2 } from "lucide-react";
 import { useDashboard } from "../store/DashboardProvider";
-import { useSettings } from "../settings/settingsStore";
+import { useAccount, useSettings } from "../settings/settingsStore";
 import { describeRepeat, eventRemindLabel, eventRemindOptions, formatLong, formatTime, freqUnit, occursOn, parseKey, toKey, type CalEvent, type Category, type EndType, type EventInput, type Freq, type Remind, type Repeat } from "../store/dashboard";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
@@ -23,6 +23,7 @@ type EventFormProps = {
 
 function EventForm({ date, initial, onSubmit, onCancel}: EventFormProps){
     const { defaultRemind } = useSettings();
+    const locked = useAccount()?.role === "user";
     const [title, setTitle] = useState(initial?.title ?? "");
     const [start, setStart] = useState(initial?.start ?? "09:00");
     const [end, setEnd] = useState(initial?.end ?? "10:00");
@@ -108,8 +109,8 @@ function EventForm({ date, initial, onSubmit, onCancel}: EventFormProps){
             <div className="space-y-3 border-t border-border pt-3">
                 <label className="block text-xs font-semibold text-muted">
                     Repeat
-                    <select value={freq} onChange={(e) => setFreq(e.target.value as Freq)}
-                        className={`${field} mt-1`}
+                    <select value={freq} onChange={(e) => setFreq(e.target.value as Freq)} disabled={locked}
+                        className={`${field} mt-1 disabled:opacity-60`}
                     >
                         <option value="none">Don&apos;t repeat</option> 
                         <option value="daily">Daily</option>
@@ -118,6 +119,10 @@ function EventForm({ date, initial, onSubmit, onCancel}: EventFormProps){
                         <option value="yearly">Yearly</option>  
                     </select>
                 </label>
+
+                {locked && (
+                    <p className="text-xs font-semibold text-primary">Repeating events are available on Pro. You can upgrade in Settings.</p>
+                )}
 
                 {freq !== "none" && (
                     <>

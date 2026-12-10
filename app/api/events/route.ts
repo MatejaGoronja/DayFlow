@@ -24,6 +24,13 @@ export async function POST(request: Request) {
 
     const parsed = parseEventInput(body);
     if(!parsed.data) return NextResponse.json({ error: parsed.error }, { status: 400 });
+    
+    if(session.role === "user" && parsed.data.repeatFreq !== "none") {
+        return NextResponse.json(
+            { error: "Repeating events are available on the Pro plan." },
+            { status: 403 }
+        );
+    }
 
     const event = await prisma.calendarEvent.create({
         data: { ...parsed.data, date, userId: session.userId } as never,

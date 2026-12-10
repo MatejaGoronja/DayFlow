@@ -310,6 +310,11 @@ export default function Sidebar() {
                   {name}
                 </p>
                 <p className="truncate text-xs text-muted">{email}</p>
+                {account && account.role !== "user" && (
+                  <span className="mt-1 inline-block rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                    {account.role}
+                  </span>
+                )}
               </div>
             </div>
           </div>
