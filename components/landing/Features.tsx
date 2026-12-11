@@ -19,41 +19,27 @@ const features = [
     title: "Calendar",
     description:
       "See your week at a glance and plan events, meetings and deadlines in one view.",
-    image: "/calendar-features.png",
+    image: "/dashboard_calendar.png",
   },
   {
     icon: ListChecks,
     title: "To-do lists",
     description: "Capture tasks, set priorities and check them off as you go.",
-    image: "/DashboardProba.png",
+    image: "/dashboard_todo.png",
   },
   {
     icon: StickyNote,
     title: "Notes",
     description:
       "Write down ideas, meeting notes and anything you want to remember.",
-    image: "/calendar-features.png",
+    image: "/dashboard_notes.png",
   },
   {
     icon: ShoppingCart,
     title: "Shopping lists",
     description:
       "Keep groceries and shopping lists handy, and tick items off in the store.",
-    image: "/DashboardProba.png",
-  },
-  {
-    icon: Bell,
-    title: "Reminders",
-    description:
-      "Get nudged at the right time so nothing important slips through.",
-    image: "/Calendar.jpeg",
-  },
-  {
-    icon: Sun,
-    title: "Today view",
-    description:
-      "Everything planned for today in one place, so you know what to focus on.",
-    image: "/DashboardProba.png",
+    image: "/dashboard_shopping.png",
   },
 ];
 
@@ -80,7 +66,7 @@ export default function Features() {
           </h2>
         </div>
 
-        <div className="mt-14 grid items-start gap-6 xl:grid-cols-[320px_1fr] xl:gap-8">
+        <div className="mt-14 grid items-start gap-6 xl:grid-cols-[320px_1fr] xl:gap-8 xl:items-center">
           {/* SMALL SCREENS: FEATURE TEXT */}
           <div className="mx-auto min-h-32 w-full max-w-xl rounded-2xl border border-border bg-white p-5 text-left shadow-sm xl:hidden">
             <div className="flex items-center gap-3">

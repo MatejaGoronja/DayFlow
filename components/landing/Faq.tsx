@@ -50,7 +50,7 @@ export default function Faq() {
               Everything you need to know about DayFlow. Can&apos;t find the answer you&apos;re 
               looking for? Reach out and we&apos;ll get back to you.
             </p>
-            <Link href="mailto:hello@dayflow.com" className="mt-6 inline-block rounded-lg border border-border bg-white px-6 py-3 text-base font-semibold hover:bg-primary-hover/10 hover:text-primary">
+            <Link href="mailto:dayflow.contact@gmail.com" className="mt-6 inline-block rounded-lg border border-border bg-white px-6 py-3 text-base font-semibold hover:bg-primary-hover/10 hover:text-primary">
             Contact Us</Link>
           </Reveal>
 

@@ -418,7 +418,7 @@ function Column({
         </button>
       </div>
 
-      <ul className="min-h-24 flex-1 space-y-3">
+      <ul className={`space-y-3 ${tasks.length === 0 && !adding ? "min-h-24 flex-1" : ""}`}>
         {tasks.map((task) =>
           editingId === task.id ? (
             <li key={task.id}>

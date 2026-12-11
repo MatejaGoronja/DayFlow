@@ -19,7 +19,7 @@ const columns = [
   {
     title: "Contact",
     links: [
-      { label: "Email us", href: "mailto:hello@dayflow.com"},
+      { label: "Email us", href: "mailto:dayflow.contact@gmail.com"},
       { label: "GitHub", href: "https://github.com/MatejaGoronja"},
     ],
   },

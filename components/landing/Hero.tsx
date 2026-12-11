@@ -8,12 +8,9 @@ export default function Hero() {
         <Image src="/hero-bg.svg" alt="" fill priority aria-hidden="true" className="scale-110 object-cover blur-[1px]"/>
       </div>
 
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-16 md:py-24 lg:grid-cols-2">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-16 md:py-24 lg:grid-cols-[1fr_1.25fr]">
         {/* Left side */}
         <div className="text-center lg:text-left">
-          <span className="inline-block rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary">
-            Your day, organized!
-          </span>
 
           <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
             Plan your day.
@@ -56,11 +53,13 @@ export default function Hero() {
             </div>
 
             <Image
-              src="/DashboardProba.png"
+              src="/dashboard_today5.png"
               alt="DayFlow dashboard"
-              width={1200}
-              height={800}
+              width={2700}
+              height={1680}
               priority
+              quality={95}
+              sizes="(min-width: 1024px) 700px, 100vw"
               className="w-full"
             />
           </div>

@@ -15,11 +15,12 @@ const plans = [
     href: "/signup",
     highlighted: false,
     features: [
-      "Calendar",
-      "Unlimited notes",
-      "Shopping lists",
+      "Calendar and Today view",
+      "Up to 20 notes",
+      "Up to 3 shopping lists",
       "Up to 50 active tasks",
-      "Basic reminders",
+      "Reminders and browser notifications",
+      "Pomodoro focus timer"
     ],
   },
   {
@@ -33,10 +34,9 @@ const plans = [
     features: [
       "Everything in Free",
       "Unlimited tasks",
-      "Dark theme",
-      "Recurring reminders",
-      "Tags and search",
-      "Priority support",
+      "Repeating events",
+      "Unlimited notes",
+      "Unlimited shopping lists",
     ],
   },
 ];

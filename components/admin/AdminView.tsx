@@ -262,26 +262,26 @@ export default function AdminView() {
 
       <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[44rem] text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead className="border-b border-border text-xs uppercase tracking-wider text-muted">
               <tr>
-                <th className="px-4 py-3 font-semibold">User</th>
-                <th className="px-4 py-3 font-semibold">Role</th>
-                <th className="px-4 py-3 font-semibold">Joined</th>
-                <th className="px-4 py-3 text-center font-semibold">Tasks</th>
-                <th className="px-4 py-3 text-center font-semibold">Events</th>
-                <th className="px-4 py-3 text-center font-semibold">Notes</th>
-                <th className="px-4 py-3" />
+                <th className="px-3 py-3 font-semibold">User</th>
+                <th className="px-3 py-3 font-semibold">Role</th>
+                <th className="px-3 py-3 font-semibold">Joined</th>
+                <th className="px-3 py-3 text-center font-semibold">Tasks</th>
+                <th className="px-3 py-3 text-center font-semibold">Events</th>
+                <th className="px-3 py-3 text-center font-semibold">Notes</th>
+                <th className="px-3 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {visible.map((u) => (
                 <tr key={u.id}>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3">
                     <p className="font-semibold">{u.name}</p>
                     <p className="text-xs text-muted">{u.email}</p>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3">
                     <select
                       value={u.role}
                       onChange={(e) => changeRole(u.id, e.target.value)}
@@ -295,19 +295,19 @@ export default function AdminView() {
                       ))}
                     </select>
                   </td>
-                  <td className="px-4 py-3 text-muted">
+                  <td className="whitespace-nowrap px-3 py-3 text-muted">
                     {formatDate(u.createdAt)}
                   </td>
-                  <td className="px-4 py-3 text-center tabular-nums">
+                  <td className="px-3 py-3 text-center tabular-nums">
                     {u.tasks}
                   </td>
-                  <td className="px-4 py-3 text-center tabular-nums">
+                  <td className="px-3 py-3 text-center tabular-nums">
                     {u.events}
                   </td>
-                  <td className="px-4 py-3 text-center tabular-nums">
+                  <td className="px-3 py-3 text-center tabular-nums">
                     {u.notes}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-3 py-3 text-right">
                     <button
                       type="button"
                       onClick={() => setDeleting(u)}
