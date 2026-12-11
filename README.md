@@ -44,8 +44,8 @@ Upgrading to Pro in Settings is a demo: no payment is taken.
 ### Setup
 
 ```bash
-git clone <repository-url>
-cd planer
+git clone https://github.com/elab-development/seminarski-rad-20230443
+cd seminarski-rad-20230443
 npm install
 ```
 
