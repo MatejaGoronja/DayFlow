@@ -33,8 +33,40 @@ Upgrading to Pro in Settings is a demo: no payment is taken.
 - **PostgreSQL** (Neon) with **Prisma** ORM
 - Authentication: JWT in an httpOnly cookie (`jose`), passwords hashed with `bcryptjs`
 - Route protection with `proxy.ts`
+- **Docker** and **Docker Compose** for running the app together with a local PostgreSQL database
 
-## Getting started
+## Running with Docker
+
+The quickest way to run DayFlow. It starts the app together with its own PostgreSQL database, so no Neon account or `.env` file is needed.
+
+### Requirements
+
+- Docker Desktop (running)
+- Port 3000 free
+
+### Run
+
+```bash
+git clone https://github.com/elab-development/seminarski-rad-20230443.git
+cd seminarski-rad-20230443
+docker compose up --build
+```
+
+On start, the database is created, the migrations are applied and the test users are seeded. The first build takes a few minutes. When the log shows that Next.js is ready, open http://localhost:3000.
+
+Test accounts (password for all of them is `Test1234`):
+
+| Email | Role |
+|---|---|
+| user@test.com | user |
+| pro@test.com | pro |
+| admin@test.com | admin |
+
+Stop the app with `Ctrl+C` and `docker compose down`. To also delete the database and start from scratch, run `docker compose down -v`.
+
+The app is meant to be opened at `http://localhost:3000`. The session cookie is marked `secure` in production mode, so signing in will not work if you open it through another address over plain HTTP.
+
+## Running without Docker
 
 ### Requirements
 
@@ -44,7 +76,7 @@ Upgrading to Pro in Settings is a demo: no payment is taken.
 ### Setup
 
 ```bash
-git clone https://github.com/elab-development/seminarski-rad-20230443
+git clone https://github.com/elab-development/seminarski-rad-20230443.git
 cd seminarski-rad-20230443
 npm install
 ```
@@ -83,6 +115,8 @@ components/          UI components (landing, dashboard, admin, ui)
 lib/                 Prisma client, authentication helpers, serializers
 prisma/              schema, migrations and seed
 proxy.ts             route protection
+Dockerfile           image for the application
+docker-compose.yml   app and PostgreSQL services
 ```
 
 ## API overview
